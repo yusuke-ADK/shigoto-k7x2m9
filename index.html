@@ -121,7 +121,7 @@ textarea{width:100%;resize:vertical}
 </header>
 <div class="wrap h" id="wrap">
   <section class="card" id="p-cal">
-    <div class="cal-h"><span class="cn"><button id="pm">‹</button><span id="ml"></span><button id="nm">›</button></span><button class="p" id="evopen" title="予定を追加(日付をダブルクリックでも追加できます)">＋ 予定を追加</button></div>
+    <div class="cal-h"><span class="cn"><button id="pm">‹</button><span id="ml"></span><button id="nm">›</button><button id="tdy" title="今日の日付に戻る">今日</button></span><button class="p" id="evopen" title="予定を追加(日付をダブルクリックでも追加できます)">＋ 予定を追加</button></div>
     <div class="grid" id="cal"></div>
     <div class="vh" id="vh" title="ドラッグでカレンダーの高さを変更"></div>
     <div class="row" style="margin-top:8px"><span class="mu" id="selL" style="align-self:center"></span></div>
@@ -132,7 +132,7 @@ textarea{width:100%;resize:vertical}
     <div class="row" style="margin-bottom:4px"><input type="text" id="tin" placeholder="やることを入力して Enter"><button id="tmb" title="日付・今日やる・メモなどを設定します">詳細 ▾</button><button class="p" id="tad">追加</button></div>
     <div id="tmw" class="tdet" style="display:none">
       <div class="row tdr"><span class="mu">開始</span><input type="date" id="tst" title="開始日(任意)"><span class="mu">期限</span><input type="date" id="tdt" title="期限(任意)"><button id="tdc" title="日付をクリア">日付クリア</button></div>
-      <div class="row"><label class="ck" title="今日やることとして目立たせます(手動で解除するまで続きます)"><input type="checkbox" id="ttd">今日やる</label><label class="ck" id="tauw" style="display:none" title="開始〜期限の期間中は自動で太字+色付きにします"><input type="checkbox" id="tau">期間中は自動で太字</label><label class="ck" id="t2el" style="display:none"><input type="checkbox" id="t2e">カレンダーにも登録</label></div>
+      <div class="row"><label class="ck" title="★を付けて、太字・黄色で目立たせます(手動で外すまで続きます)"><input type="checkbox" id="ttd">★ 今日やる</label><label class="ck" id="tauw" style="display:none" title="開始〜期限の期間中は、自動で★(太字・黄色)にします"><input type="checkbox" id="tau">期間中は自動で★</label><label class="ck" id="t2el" style="display:none"><input type="checkbox" id="t2e">カレンダーにも登録</label></div>
       <textarea id="tmemo" rows="3" placeholder="メモ(任意・長文OK)"></textarea>
     </div>
     <div class="tabs"><button data-f="all">すべて</button><button data-f="open">未完了</button></div>
@@ -179,7 +179,7 @@ textarea{width:100%;resize:vertical}
 <div class='row'><span class='mu'>Todoに付ける日付</span><select id='e2m'><option value='due'>期限を付ける(予定の日が期限)</option><option value='range'>期間を付ける(開始日〜期限日)</option><option value='start'>開始日だけ付ける(期限なし)</option></select><span id='e2bw' class='mu' style='display:none'>開始日は、予定の日の<input type='number' id='e2b' min='0' max='365' style='width:52px' placeholder='0'>日前</span></div>
 <div class='row'><span class='mu'>Todo欄に出す日</span><select id='e2f'><option value='now'>今すぐ</option><option value='s0'>開始日から</option><option value='sb'>開始日の○日前から</option><option value='sa'>開始日の○日後から</option><option value='eb'>終了日の○日前から</option></select><span id='e2nw' class='mu' style='display:none'>○=<input type='number' id='e2n' min='0' max='365' style='width:52px' placeholder='0'>日</span></div>
 </div>
-<label class='ck'><input type='checkbox' id='e2a'>期間中は自動で太字</label>
+<label class='ck'><input type='checkbox' id='e2a'>期間中は自動で★</label>
 </div>
 <div class='mf'><div id='evw' style='color:var(--red);font-size:13px'></div>
 <div class='row' style='justify-content:space-between;margin:4px 0 0'><span id='evdw' style='display:none'><button id='evdel'>削除</button> <button id='evcut' style='display:none' title='この日以降の同じ繰り返しを削除して、繰り返しを終わらせます'>この日以降も削除</button></span><button class='p' id='evad' style='margin-left:auto'>登録</button></div></div>
@@ -205,7 +205,7 @@ textarea{width:100%;resize:vertical}
 <div class='row'><div style='flex:1;display:none' id='edsw'><label>開始</label><input type='date' id='eds' style='width:100%'></div><div style='flex:1'><label id='eddl'>日付</label><input type='date' id='edd' style='width:100%'></div><div style='flex:1' id='edtmw'><label>時刻(任意)</label><input type='time' id='edtm' style='width:100%'></div></div>
 <div id='edfw' style='display:none'><label>Todo欄に出す日(空欄=すぐ表示)</label><input type='date' id='edfr' style='width:100%'></div>
 <div id='edmw'><label>メモ(長文OK)</label><textarea id='edmm' rows='8'></textarea></div>
-<label class='ck' id='edauw' style='display:none'><input type='checkbox' id='edau'>期間中は自動で太字にする</label>
+<label class='ck' id='edauw' style='display:none'><input type='checkbox' id='edau'>期間中は自動で★にする</label>
 <label class='ck' id='edallw' style='display:none'><input type='checkbox' id='edall'>同じ繰り返しの予定すべてに、見出し・時刻・メモを反映</label>
 <div class='row' style='justify-content:space-between;margin-top:10px'><span><button id='edel'>削除</button> <button id='edcut' style='display:none' title='この日以降の同じ繰り返しを削除して、繰り返しを終わらせます'>この日以降も削除</button></span><button class='p' id='edsv'>保存</button></div>
 </div></div>
@@ -366,8 +366,8 @@ function todos(){
     if(ds){var late=!t.done&&t.date&&t.date<today;b.appendChild(el("div","d"+(late?" late":""),ds+(late?"(期限切れ)":"")))}
     if(t.memo){b.appendChild(el("div","m",t.memo.length>100?t.memo.slice(0,100)+"…":t.memo))}
     var del=el("button","del","✕");del.onclick=function(){ask('「'+t.text+'」を削除しますか?',function(){S.todos=S.todos.filter(function(z){return z!==t});save();render()})};
-    var on=!!t.today,st=el("button","st"+(on?" on":""),on?"★":"☆");st.title=on?"「今日やる」を解除":"今日やることにする(目立たせる)";
-    st.onclick=function(){t.today=on?"":"1";save();todos()};
+    var on=isFocus(t),st=el("button","st"+(on?" on":""),on?"★":"☆");st.title=on?(t.today?"★を外す(太字・黄色をやめる)":"期間中の自動★です。押すと自動をやめます"):"★を付ける(太字・黄色で目立たせる)";
+    st.onclick=function(){if(on){t.today="";if(autoOn(t))t.auto=false}else t.today="1";save();todos()};
     r.appendChild(gh);r.appendChild(cb);r.appendChild(b);r.appendChild(st);r.appendChild(del);l.appendChild(r)
   });
   if(hid){var ft=el("div","mu","まだ表示時期になっていないTodo: "+hid+"件(その日が来ると出ます)▸一覧を見る");ft.style.cssText="padding:6px 2px;cursor:pointer;text-decoration:underline;color:var(--ac)";ft.title="押すと一覧を表示。そこから編集できます";ft.onclick=function(){$('hdm').classList.add('on');hidList()};l.appendChild(ft)}
@@ -570,7 +570,7 @@ function todoDesc(e){
   var t=S.todos.filter(function(z){return z.eventId===e.id})[0];
   if(!t)return 'なし';
   var s=t.start&&t.date?'期間 '+fd(t.start)+' 〜 '+fd(t.date):t.date?'期限 '+fd(t.date):'開始 '+fd(t.start)+' から(期限は未定)';
-  return 'あり('+s+(t.from&&t.from>today?'・'+fd(t.from)+'から表示':'')+(t.auto?'・期間中は自動で太字':'')+(t.done?'・完了':'')+')'
+  return 'あり('+s+(t.from&&t.from>today?'・'+fd(t.from)+'から表示':'')+(t.auto?'・期間中は自動で★':'')+(t.done?'・完了':'')+')'
 }
 /* 予定をクリック: 詳細を一覧表示(右上に編集ボタン) */
 function showEv(e){
@@ -938,6 +938,7 @@ $("evin").onkeydown=function(e){if(e.key==="Enter"&&!e.isComposing)addEv()};
 $("tin").onkeydown=function(e){if(e.key==="Enter"&&!e.isComposing)add()};
 $("pm").onclick=function(){view.setMonth(view.getMonth()-1);cal()};
 $("nm").onclick=function(){view.setMonth(view.getMonth()+1);cal()};
+$("tdy").onclick=function(){view=new Date();view.setDate(1);sel=today;render()};
 $("mpm").onclick=function(){mview.setMonth(mview.getMonth()-1);mcal()};
 $("mnm").onclick=function(){mview.setMonth(mview.getMonth()+1);mcal()};
 function tdet(on){$("tmw").style.display=on?"":"none";$("tmb").textContent=on?"詳細 ▴":"詳細 ▾"}
