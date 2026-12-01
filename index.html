@@ -68,7 +68,9 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
 .t .cb input{width:19px;height:19px;margin:0;cursor:pointer;accent-color:var(--ac)}
 .t .b{flex:1;min-width:0;word-break:break-word;cursor:pointer;padding:2px 0;line-height:1.3}
 .t .d{font-size:11px;color:var(--mu);line-height:1.25}.t .d.late{color:var(--red);font-weight:600}
-.t .m{font-size:11px;line-height:1.25;color:var(--mu);white-space:pre-wrap}
+.t .m,.clamp{font-size:11px;line-height:1.25;color:var(--mu);white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.more{font-size:11px;line-height:1.25;color:var(--ac);font-weight:600}
+.ov#dym{z-index:45}.ov#dtm,.ov#tdm{z-index:55}
 .t.done .x{text-decoration:line-through;color:var(--mu)}
 .t .del{flex:none;border:0;background:none;color:var(--mu);padding:8px 10px;font-size:13px}
 .indl{position:absolute;left:0;right:0;height:4px;background:var(--ac);border-radius:2px;pointer-events:none;z-index:5}
@@ -126,7 +128,6 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
     <div class="grid" id="cal"></div>
     <div class="vh" id="vh" title="ドラッグでカレンダーの高さを変更"></div>
     <div class="row" style="margin-top:8px"><span class="mu" id="selL" style="align-self:center"></span></div>
-    <div id="evl"></div>
   </section>
   <section class="card" id="p-todo">
     <h2>Todo <button id="tsort" style="font-size:11px" title="日付の早い順に並べ替えます(日付なしは後ろ)">日付順に整列</button></h2>
@@ -191,6 +192,21 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
 <div class='ov' id='dtm'><div class='md' style='width:min(420px,100%)'>
 <h2><span>予定の詳細</span><span><button class='p' id='dted'>✎ 編集</button> <button id='dtx'>✕</button></span></h2>
 <div id='dtb'></div>
+<div class='row' style='justify-content:flex-end;margin:12px 0 0'><button class='p' id='dted2'>✎ この予定を編集する</button></div>
+</div></div>
+
+<!-- その日の予定一覧(カレンダーの日付をクリック) -->
+<div class='ov' id='dym'><div class='md' style='width:min(440px,100%)'>
+<h2><span id='dyh'></span><button id='dyx'>✕</button></h2>
+<div id='dyl'></div>
+<div class='row' style='justify-content:flex-end;margin:10px 0 0'><button class='p' id='dyadd'>＋ この日に予定を追加</button></div>
+</div></div>
+
+<!-- Todoの詳細 -->
+<div class='ov' id='tdm'><div class='md' style='width:min(440px,100%)'>
+<h2><span>Todoの詳細</span><span><button class='p' id='tded'>✎ 編集</button> <button id='tdx'>✕</button></span></h2>
+<div id='tdb'></div>
+<div class='row' style='justify-content:space-between;margin:12px 0 0'><button id='tdev' style='display:none'>📅 連動している予定を見る</button><button class='p' id='tded2' style='margin-left:auto'>✎ このTodoを編集する</button></div>
 </div></div>
 
 <!-- 表示時期前のTodo一覧 -->
@@ -267,19 +283,20 @@ function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 
 /* ---------- カレンダー ---------- */
-function selLabel(){$("selL").textContent="選択中: "+sel+(hn(sel)?" "+hn(sel):"")+(cls(sel)?" ("+cls(sel)+")":"")+" / ダブルクリックで予定追加"}
-/* 1回クリック=その日を選択(予定一覧に表示) / ダブルクリック=予定追加画面。カレンダーは作り直さず、選択だけ切り替える */
-var lastTap={k:'',t:0};
+function selLabel(){$("selL").textContent="選択中: "+sel+(hn(sel)?" "+hn(sel):"")+(cls(sel)?" ("+cls(sel)+")":"")+" / クリックでその日の予定・ダブルクリックで予定追加"}
+/* 1回クリック=その日の予定一覧を画面に表示 / ダブルクリック=予定追加画面 */
+var lastTap={k:'',t:0},tapTimer=null;
 function pick(key){
   sel=key;
   [].slice.call(document.querySelectorAll('#cal .day')).forEach(function(c){c.classList.toggle('sel',c.dataset.k===key)});
-  selLabel();evs();todos()
+  selLabel();todos()
 }
 function dayClick(key){
   if(Date.now()-lastDrag<400)return;
   var n=Date.now();
-  if(lastTap.k===key&&n-lastTap.t<450){lastTap={k:'',t:0};sel=key;openEv();return}
-  lastTap={k:key,t:n};pick(key)
+  if(lastTap.k===key&&n-lastTap.t<450){lastTap={k:'',t:0};clearTimeout(tapTimer);sel=key;openEv();return}
+  lastTap={k:key,t:n};pick(key);
+  clearTimeout(tapTimer);tapTimer=setTimeout(function(){openDay(key)},300)
 }
 function maxChips(){return Math.max(2,Math.floor((S.dayH-20)/12))}
 function cal(){
@@ -362,16 +379,17 @@ function todos(){
     gh.onpointerdown=function(ev){tdDrag(ev,a,i,r,l)};
     var cb=el("label","cb"),c=document.createElement("input");c.type="checkbox";c.checked=!!t.done;
     c.onchange=function(){t.done=c.checked;save();render()};cb.appendChild(c);
-    var b=el("div","b");b.title="クリックで編集";b.onclick=function(){editTd(t)};
+    var b=el("div","b");b.title="クリックで詳細を表示";b.onclick=function(){showTd(t)};
     b.appendChild(el("div","x",(t.eventId?"📅 ":"")+(t.time?t.time+" ":"")+t.text));
     var fdd=function(x){return fd(x)+"("+WDN[pd(x).getDay()]+")"},ds=t.start&&t.date?"期間: "+fdd(t.start)+"〜"+fdd(t.date):t.date?"期限: "+fdd(t.date):"";
     if(ds){var late=!t.done&&t.date&&t.date<today;b.appendChild(el("div","d"+(late?" late":""),ds+(late?"(期限切れ)":"")))}
-    if(t.memo){b.appendChild(el("div","m",t.memo.length>100?t.memo.slice(0,100)+"…":t.memo))}
+    if(t.memo){b.appendChild(el("div","m",t.memo));var mo=el("div","more","＜続き＞");mo.style.display="none";b.appendChild(mo)}
     var del=el("button","del","✕");del.onclick=function(){ask('「'+t.text+'」を削除しますか?',function(){S.todos=S.todos.filter(function(z){return z!==t});save();render()})};
     var on=isFocus(t),st=el("button","st"+(on?" on":""),on?"★":"☆");st.title=on?(t.today?"★を外す(太字・黄色をやめる)":"期間中の自動★です。押すと自動をやめます"):"★を付ける(太字・黄色で目立たせる)";
     st.onclick=function(){if(on){t.today="";if(autoOn(t))t.auto=false}else t.today="1";save();todos()};
     r.appendChild(gh);r.appendChild(cb);r.appendChild(b);r.appendChild(st);r.appendChild(del);l.appendChild(r)
   });
+  markMore(l);
   if(hid){var ft=el("div","mu","まだ表示時期になっていないTodo: "+hid+"件(その日が来ると出ます)▸一覧を見る");ft.style.cssText="padding:6px 2px;cursor:pointer;text-decoration:underline;color:var(--ac)";ft.title="押すと一覧を表示。そこから編集できます";ft.onclick=function(){$('hdm').classList.add('on');hidList()};l.appendChild(ft)}
 }
 /* 表示時期前のTodoの一覧(クリックで編集) */
@@ -381,7 +399,7 @@ function hidList(){
   if(!a.length){l.appendChild(el('div','mu','該当するTodoはありません'));return}
   var fw=function(x){return fd(x)+'('+WDN[pd(x).getDay()]+')'};
   a.forEach(function(t){
-    var r=el('div','ev');r.style.cursor='pointer';r.title='クリックで編集';r.onclick=function(){editTd(t)};
+    var r=el('div','ev');r.style.cursor='pointer';r.title='クリックで詳細を表示';r.onclick=function(){showTd(t)};
     var w=el('div');w.style.cssText='flex:1;min-width:0';
     w.appendChild(el('div',null,(t.eventId?'📅 ':'')+(t.time?t.time+' ':'')+t.text));
     var ds=t.start&&t.date?'期間: '+fw(t.start)+'〜'+fw(t.date):t.date?'期限: '+fw(t.date):t.start?'開始: '+fw(t.start):'';
@@ -422,16 +440,61 @@ function tdDrag(ev,arr,from,row,list){
   document.addEventListener('pointermove',pos);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)
 }
 
-/* ---------- 選択日の予定一覧 ---------- */
-function evs(){var l=$("evl");l.innerHTML="";S.events.filter(function(e){return e.date<=sel&&sel<=(e.end||e.date)}).sort(function(a,b){return (a.time||"")<(b.time||"")?-1:1}).forEach(function(e){
-  var r=el("div","ev");r.style.cursor="pointer";r.title="クリックで詳細を表示";r.style.borderLeft="4px solid "+COLS[e.col||0][0];r.style.paddingLeft="4px";r.onclick=function(){showEv(e)};
-  var s=el("span",null,"📅 "+(e.time?e.time+" ":"")+e.text);
-  var d=el("button","del","✕");d.onclick=function(ev){ev.stopPropagation();ask('予定「'+e.text+'」を削除しますか?'+(S.todos.some(function(z){return z.eventId===e.id})?'(連動したTodoも削除されます)':''),function(){S.events=S.events.filter(function(z){return z!==e});S.todos=S.todos.filter(function(z){return z.eventId!==e.id});save();render()})};
-  var w=el('div');w.style.cssText='flex:1;min-width:0';w.appendChild(s);
-  if(e.memo){var m=el('div','mu',e.memo.length>120?e.memo.slice(0,120)+'…':e.memo);m.style.cssText='white-space:pre-wrap;font-size:11px;line-height:1.25';w.appendChild(m)}
-  r.appendChild(w);
-  if(e.sid){var q=el('button','del','全削除');q.style.fontSize='12px';q.title='同じ繰り返しの予定をすべて削除';q.onclick=function(ev){ev.stopPropagation();var ids=S.events.filter(function(z){return z.sid===e.sid}).map(function(z){return z.id});ask('同じ繰り返しの予定'+ids.length+'件をすべて削除しますか?'+(S.series.some(function(z){return z.sid===e.sid})?'(終了日なしの繰り返しなので、今後の自動追加もなくなります)':''),function(){S.series=S.series.filter(function(z){return z.sid!==e.sid});S.events=S.events.filter(function(z){return z.sid!==e.sid});S.todos=S.todos.filter(function(z){return ids.indexOf(z.eventId)<0});save();render()})};r.appendChild(q)}
-  r.appendChild(d);l.appendChild(r)})}
+/* ---------- メモの2行省略: 続きがあれば「＜続き＞」を出す ---------- */
+function markMore(root){
+  [].slice.call(root.querySelectorAll('.m,.clamp')).forEach(function(m){
+    var mo=m.nextElementSibling;if(!mo||!mo.classList.contains('more'))return;
+    var over=m.scrollHeight>m.clientHeight+1||(m.textContent.split('\n').length>2);
+    mo.style.display=over?'':'none'
+  })
+}
+window.addEventListener('resize',function(){markMore($('tl'));if($('dym').classList.contains('on'))markMore($('dyl'))});
+
+/* ---------- その日の予定一覧(カレンダーの日付をクリックで画面に表示) ---------- */
+var DY=null;
+function openDay(key){DY=key;dayList();$('dym').classList.add('on');markMore($('dyl'))}
+function dayList(){
+  if(!DY)return;
+  var key=DY,l=$('dyl');l.innerHTML='';
+  $('dyh').textContent=fdw(key)+(hn(key)?' '+hn(key):'')+(cls(key)?' ('+cls(key)+')':'')+' の予定';
+  var a=S.events.filter(function(e){return e.date<=key&&key<=(e.end||e.date)}).sort(function(x,y){return (x.time||'')<(y.time||'')?-1:1});
+  if(!a.length){var n=el('div','mu','この日の予定はありません');n.style.padding='8px 2px';l.appendChild(n)}
+  a.forEach(function(e){
+    var r=el("div","ev");r.style.cssText="cursor:pointer;border-left:4px solid "+COLS[e.col||0][0]+";padding:4px 2px 4px 6px";r.title="クリックで詳細を表示";r.onclick=function(){showEv(e)};
+    var w=el('div');w.style.cssText='flex:1;min-width:0';
+    w.appendChild(el("div",null,(e.time?e.time+" ":"")+e.text+(e.end?'('+fd(e.date)+'〜'+fd(e.end)+')':'')));
+    if(e.memo){w.appendChild(el('div','clamp',e.memo));var mo=el('div','more','＜続き＞');mo.style.display='none';w.appendChild(mo)}
+    r.appendChild(w);
+    if(e.sid){var q=el('button','del','全削除');q.style.fontSize='12px';q.title='同じ繰り返しの予定をすべて削除';q.onclick=function(ev){ev.stopPropagation();var ids=S.events.filter(function(z){return z.sid===e.sid}).map(function(z){return z.id});ask('同じ繰り返しの予定'+ids.length+'件をすべて削除しますか?'+(S.series.some(function(z){return z.sid===e.sid})?'(終了日なしの繰り返しなので、今後の自動追加もなくなります)':''),function(){S.series=S.series.filter(function(z){return z.sid!==e.sid});S.events=S.events.filter(function(z){return z.sid!==e.sid});S.todos=S.todos.filter(function(z){return ids.indexOf(z.eventId)<0});save();render()})};r.appendChild(q)}
+    var d=el("button","del","✕");d.title='この予定を削除';d.onclick=function(ev){ev.stopPropagation();ask('予定「'+e.text+'」を削除しますか?'+(S.todos.some(function(z){return z.eventId===e.id})?'(連動したTodoも削除されます)':''),function(){S.events=S.events.filter(function(z){return z!==e});S.todos=S.todos.filter(function(z){return z.eventId!==e.id});save();render()})};
+    r.appendChild(d);l.appendChild(r)
+  });
+  markMore(l)
+}
+
+/* ---------- Todoの詳細(クリックで表示・右上と下に編集ボタン) ---------- */
+var TV=null;
+function showTd(t){
+  TV=t;var b=$('tdb');b.innerHTML='';
+  var ttl=el('div',null,(isFocus(t)?'★ ':'')+t.text);
+  ttl.style.cssText='font-size:15px;font-weight:700;margin:2px 0 10px;padding-left:8px;border-left:5px solid '+(isFocus(t)?'#f59e0b':'var(--ac)')+';word-break:break-word';b.appendChild(ttl);
+  var dl=el('div','dl');
+  function row(k,v){dl.appendChild(el('div','dk',k));var d=el('div','dv',v);dl.appendChild(d);return d}
+  var late=!t.done&&t.date&&t.date<today;
+  row('開始',t.start?fdw(t.start):'なし');
+  var dd=row('期限',t.date?fdw(t.date)+(late?'(期限切れ)':''):'なし');if(late){dd.style.color='var(--red)';dd.style.fontWeight='600'}
+  row('Todo欄に出す日',t.from?fdw(t.from)+(t.from>today?'(まだ表示前)':''):'すぐ表示');
+  if(t.time)row('時刻',t.time);
+  row('★',t.today?'今日やる(手動)':t.auto?'期間中は自動で★':'なし');
+  row('状態',t.done?'完了':'未完了');
+  var ev=t.eventId?S.events.filter(function(z){return z.id===t.eventId})[0]:null;
+  row('予定連動',ev?'あり('+fdw(ev.date)+(ev.end?' 〜 '+fdw(ev.end):'')+')':'なし');
+  row('メモ',t.memo||'なし');
+  b.appendChild(dl);
+  $('tdev').style.display=ev?'':'none';$('tdev').onclick=function(){$('tdm').classList.remove('on');showEv(ev)};
+  $('tdm').classList.add('on')
+}
+function tdEdit(){if(!TV)return;var t=TV;$('tdm').classList.remove('on');editTd(t)}
 
 /* ---------- 祝日・休み ---------- */
 var JH={},IR=[],MD=[],mview=new Date();mview.setDate(1);
@@ -805,7 +868,7 @@ function shk(){
   $('hl').style.display=q==='one'?'none':'';e2u()
 }
 function shr(){var q=$('rt').value;$('rw').style.display=q==='w'?'':'none';$('rm').style.display=q==='m'?'':'none';$('rn').style.display=q==='n'?'':'none'}
-function render(){cal();evs();todos();if($('hdm').classList.contains('on'))hidList()}
+function render(){cal();todos();if($('hdm').classList.contains('on'))hidList();if($('dym').classList.contains('on'))dayList()}
 function add(){
   var v=$("tin").value.trim();if(!v)return;
   var dt=$("tdt").value,st=$("tst").value,mm=$("tmemo").value,fr=$("tfr").value;
@@ -940,7 +1003,7 @@ function makeRs(a,b){
     ev.preventDefault();h.setPointerCapture(ev.pointerId);
     var ca=$('p-'+a),cb=$('p-'+b),x0=ev.clientX,wa=ca.getBoundingClientRect().width,px=wa+cb.getBoundingClientRect().width,tot=S.w[a]+S.w[b];
     h.onpointermove=function(e){var na=Math.max(200,Math.min(px-200,wa+e.clientX-x0));S.w[a]=tot*na/px;S.w[b]=tot*(px-na)/px;ca.style.flex=S.w[a]+' 1 0px';cb.style.flex=S.w[b]+' 1 0px'};
-    h.onpointerup=function(){h.onpointermove=null;h.onpointerup=null;save()}
+    h.onpointerup=function(){h.onpointermove=null;h.onpointerup=null;save();markMore($('tl'))}
   };
   return h
 }
@@ -954,7 +1017,8 @@ function layout(){
   });
   PANES.forEach(function(p){if(!S.vis[p]){var c=$('p-'+p);c.style.display='none';w.appendChild(c)}});
   $('empty').style.display=vis.length?'none':'';
-  document.querySelectorAll('#vis input').forEach(function(i){i.checked=!!S.vis[i.dataset.p];i.parentNode.classList.toggle('on',i.checked)})
+  document.querySelectorAll('#vis input').forEach(function(i){i.checked=!!S.vis[i.dataset.p];i.parentNode.classList.toggle('on',i.checked)});
+  markMore($('tl'))
 }
 function sord(){
   var l=$('sord');l.innerHTML='';
@@ -1055,9 +1119,13 @@ function edelGo(){
   $('edm').classList.remove('on');ET=null;save();render()
 };
 $('dtx').onclick=function(){$('dtm').classList.remove('on')};
-$('dted').onclick=function(){if(!DV)return;var e=DV;$('dtm').classList.remove('on');openEdit(e)};
+$('dted').onclick=$('dted2').onclick=function(){if(!DV)return;var e=DV;$('dtm').classList.remove('on');openEdit(e)};
+$('tded').onclick=$('tded2').onclick=tdEdit;
+$('tdx').onclick=function(){$('tdm').classList.remove('on')};
+$('dyx').onclick=function(){$('dym').classList.remove('on')};
+$('dyadd').onclick=function(){if(DY)sel=DY;openEv()};
 $('hdx').onclick=function(){$('hdm').classList.remove('on')};
-['evm','stm','edm','cfm','dtm','hdm'].forEach(function(i){$(i).onclick=function(e){if(e.target===this)this.classList.remove('on')}});
+['evm','stm','edm','cfm','dtm','hdm','dym','tdm'].forEach(function(i){$(i).onclick=function(e){if(e.target===this)this.classList.remove('on')}});
 
 layout();function chkDay(){var n=k(new Date());if(n!==today){if(sel===today)sel=n;today=n;render()}}
 document.addEventListener('visibilitychange',chkDay);setInterval(chkDay,60000);
