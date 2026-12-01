@@ -57,6 +57,7 @@ textarea{width:100%;resize:vertical}
 .tabs{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:4px}
 .tabs button.on{background:var(--sel);border-color:var(--ac)}
 .tdr{gap:4px;margin-bottom:4px}.tdr input[type=date]{width:122px;font-size:12px;padding:2px 4px}
+button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
 .list{overflow:auto;flex:1;min-height:80px;position:relative}
 .t{display:flex;align-items:center;gap:0;padding:0;min-height:34px;border-bottom:1px solid var(--bd);background:var(--card)}
 .t.dg{opacity:.35}
@@ -131,8 +132,9 @@ textarea{width:100%;resize:vertical}
     <h2>Todo <button id="tsort" style="font-size:11px" title="日付の早い順に並べ替えます(日付なしは後ろ)">日付順に整列</button></h2>
     <div class="row" style="margin-bottom:4px"><input type="text" id="tin" placeholder="やることを入力して Enter"><button id="tmb" title="日付・今日やる・メモなどを設定します">詳細 ▾</button><button class="p" id="tad">追加</button></div>
     <div id="tmw" class="tdet" style="display:none">
-      <div class="row tdr"><span class="mu">開始</span><input type="date" id="tst" title="開始日(任意)"><span class="mu">期限</span><input type="date" id="tdt" title="期限(任意)"><button id="tdc" title="日付をクリア">日付クリア</button></div>
-      <div class="row"><label class="ck" title="★を付けて、太字・黄色で目立たせます(手動で外すまで続きます)"><input type="checkbox" id="ttd">★ 今日やる</label><label class="ck" id="tauw" style="display:none" title="開始〜期限の期間中は、自動で★(太字・黄色)にします"><input type="checkbox" id="tau">期間中は自動で★</label><label class="ck" id="t2el" style="display:none"><input type="checkbox" id="t2e">カレンダーにも登録</label></div>
+      <div class="row tdr"><span class="mu">開始</span><input type="date" id="tst" title="開始日(任意)"><button class="clr" data-clr="tst" title="開始日をクリア">クリア</button><span class="mu" style="margin-left:6px">期限</span><input type="date" id="tdt" title="期限(任意)"><button class="clr" data-clr="tdt" title="期限をクリア">クリア</button></div>
+      <div class="row tdr"><span class="mu">Todo欄に出す日</span><input type="date" id="tfr" title="この日になるとTodo欄に表示されます(空欄=すぐ表示)"><button class="clr" data-clr="tfr" title="表示日をクリア(すぐ表示)">クリア</button><span class="mu" style="font-size:11px">空欄=すぐ表示</span></div>
+      <div class="row"><label class="ck" title="★を付けて、太字・黄色で目立たせます(手動で外すまで続きます)"><input type="checkbox" id="ttd">★ 今日やる</label><label class="ck" id="tauw" style="display:none" title="開始〜期限の期間中は、自動で★(太字・黄色)にします"><input type="checkbox" id="tau">期間中は自動で★</label><button id="t2eb" title="入力した内容で「予定を追加」画面を開きます(Todoにも登録されます)">📅 カレンダーにも登録…</button></div>
       <textarea id="tmemo" rows="3" placeholder="メモ(任意・長文OK)"></textarea>
     </div>
     <div class="tabs"><button data-f="all">すべて</button><button data-f="open">未完了</button></div>
@@ -202,8 +204,8 @@ textarea{width:100%;resize:vertical}
 <div class='ov' id='edm'><div class='md'>
 <h2><span id='edh'>予定を編集</span> <button id='edx'>✕</button></h2>
 <label>見出し</label><input type='text' id='edt'>
-<div class='row'><div style='flex:1;display:none' id='edsw'><label>開始</label><input type='date' id='eds' style='width:100%'></div><div style='flex:1'><label id='eddl'>日付</label><input type='date' id='edd' style='width:100%'></div><div style='flex:1' id='edtmw'><label>時刻(任意)</label><input type='time' id='edtm' style='width:100%'></div></div>
-<div id='edfw' style='display:none'><label>Todo欄に出す日(空欄=すぐ表示)</label><input type='date' id='edfr' style='width:100%'></div>
+<div class='row'><div style='flex:1;display:none' id='edsw'><label>開始</label><div class='row' style='margin:0;flex-wrap:nowrap'><input type='date' id='eds' style='flex:1'><button class='clr' data-clr='eds' title='開始日をクリア'>クリア</button></div></div><div style='flex:1'><label id='eddl'>日付</label><div class='row' style='margin:0;flex-wrap:nowrap'><input type='date' id='edd' style='flex:1'><button class='clr' data-clr='edd' id='eddc' title='期限をクリア'>クリア</button></div></div><div style='flex:1' id='edtmw'><label>時刻(任意)</label><input type='time' id='edtm' style='width:100%'></div></div>
+<div id='edfw' style='display:none'><label>Todo欄に出す日(空欄=すぐ表示)</label><div class='row' style='margin:0;flex-wrap:nowrap'><input type='date' id='edfr' style='flex:1'><button class='clr' data-clr='edfr' title='表示日をクリア(すぐ表示)'>クリア</button></div></div>
 <div id='edmw'><label>メモ(長文OK)</label><textarea id='edmm' rows='8'></textarea></div>
 <label class='ck' id='edauw' style='display:none'><input type='checkbox' id='edau'>期間中は自動で★にする</label>
 <label class='ck' id='edallw' style='display:none'><input type='checkbox' id='edall'>同じ繰り返しの予定すべてに、見出し・時刻・メモを反映</label>
@@ -525,6 +527,7 @@ function openSeries(v){
   var ds=S.events.filter(function(z){return z.sid===sid}).map(function(z){return z.date}).sort();
   if(!ds.length){S.series.pop();delete S.rules[sid];$('evw').textContent='条件に合う日がありません';return}
   $('evw').textContent='';$('evin').value='';$('evmemo').value='';IR=[];irl();$('evm').classList.remove('on');
+  if(TPEND){TPEND.today=false;finishTodoReg([])}
   sel=ds[0];view=pd(ds[0]);view.setDate(1);save();render()
 }
 function gen(){
@@ -760,12 +763,14 @@ function addEv(){
   $('evw').textContent='';
   var tm=$('evtm').value,sid=kone?undefined:id(),mm=$('evmemo').value,lk=$('e2t').checked?mkLk():null;
   if(sid)S.rules[sid]={k:$('evk').value,rule:$('evk').value==='rep'?formRule():null,rp1:$('rp1').value,rp2:$('rp2').value,adj:$('hadj').value};
+  var nids=[];
   ds.forEach(function(x){
     var ev={id:id(),text:v,date:x,time:tm,sid:sid,memo:mm,col:EC};
     if(kone&&sp.end)ev.end=sp.end;
     if(lk)ev.lk=Object.assign({},lk);
-    S.events.push(ev);if(lk)syncTodo(ev,true)
+    S.events.push(ev);nids.push(ev.id);if(lk)syncTodo(ev,true)
   });
+  finishTodoReg(nids);
   $('evin').value='';$('evmemo').value='';IR=[];irl();$('evm').classList.remove('on');
   sel=ds[0];view=pd(ds[0]);view.setDate(1);save();render()
 }
@@ -791,7 +796,7 @@ function mdg(){
   for(var n=1;n<=31;n++){var b=el('button',MD.indexOf(n)>=0?'on':'',n);b.onclick=(function(x){return function(){var i=MD.indexOf(x);if(i<0)MD.push(x);else MD.splice(i,1);mdg();e2u()}})(n);g.appendChild(b)}
 }
 function cll(){var l=$('cll');l.innerHTML='';S.cl.forEach(function(c){var r=el('div','ev');var s=el('span',null,(c.name||'休み')+' : '+(c.yearly?'毎年 '+c.sm+'/'+c.sd+' 〜 '+c.em+'/'+c.ed:c.s+' 〜 '+c.e));var d=el('button','del','✕');d.onclick=function(){S.cl=S.cl.filter(function(z){return z!==c});save();cll();render()};r.appendChild(s);r.appendChild(d);l.appendChild(r)})}
-function tdu(){var h=$('tdt').value||$('tst').value;$('t2el').style.display=h?'':'none';$('tauw').style.display=h?'':'none'}
+function tdu(){var h=$('tdt').value||$('tst').value;$('tauw').style.display=h?'':'none'}
 function shk(){
   var q=$('evk').value,th=!!(EM&&EM.sid&&ESC==='this');
   $('evkw').style.display=th?'none':'';
@@ -803,12 +808,46 @@ function shr(){var q=$('rt').value;$('rw').style.display=q==='w'?'':'none';$('rm
 function render(){cal();evs();todos();if($('hdm').classList.contains('on'))hidList()}
 function add(){
   var v=$("tin").value.trim();if(!v)return;
-  var dt=$("tdt").value,st=$("tst").value,mm=$("tmemo").value;
+  var dt=$("tdt").value,st=$("tst").value,mm=$("tmemo").value,fr=$("tfr").value;
   if(st&&dt&&st>dt){var z=st;st=dt;dt=z}
-  var ed=dt||st,both=!!ed&&$("t2e").checked,eid=both?id():undefined;
-  S.todos.push({id:id(),text:v,start:st,date:dt,done:false,eventId:eid,memo:mm,today:$("ttd").checked?'1':'',auto:!!(ed&&$("tau").checked)});
-  if(both)S.events.push({id:eid,text:v,date:ed,time:"",memo:mm});
-  $("tin").value="";$("tdt").value="";$("tst").value="";$("ttd").checked=false;$("tau").checked=false;$("tmemo").value="";tdet(false);tdu();save();render()
+  var ed=dt||st;
+  S.todos.push({id:id(),text:v,start:st,date:dt,from:fr,done:false,memo:mm,today:$("ttd").checked?'1':'',auto:!!(ed&&$("tau").checked)});
+  clearTdForm();save();render()
+}
+function clearTdForm(){$("tin").value="";$("tdt").value="";$("tst").value="";$("tfr").value="";$("ttd").checked=false;$("tau").checked=false;$("tmemo").value="";tdet(false);tdu()}
+/* 「カレンダーにも登録」: Todo欄の入力内容を「予定を追加」画面に写して開く(Todoにも登録=チェック済み) */
+var TPEND=null;
+function relF(fr,base,allowAfter){
+  if(!fr||!base)return {f:'now',n:0};
+  var d=daysBetween(fr,base);
+  if(d===0)return {f:'s0',n:0};
+  if(d>0)return {f:'sb',n:d};
+  return allowAfter?{f:'sa',n:-d}:{f:'s0',n:0}
+}
+function todoToEv(){
+  var v=$("tin").value.trim();if(!v){$("tin").focus();$("tin").placeholder="先にやることを入力してください";return}
+  var st=$("tst").value,dt=$("tdt").value,fr=$("tfr").value;
+  if(st&&dt&&st>dt){var z=st;st=dt;dt=z}
+  var d0=st||dt||sel;
+  pick(d0);openEv();
+  TPEND={today:$("ttd").checked};
+  $('evin').value=v;$('evmemo').value=$("tmemo").value;
+  $('e2t').checked=true;$('e2a').checked=!!((st||dt)&&$("tau").checked);
+  var m,base,ff,rc=false;
+  if(st&&dt&&dt>st){$('evd').value=st;$('eve').value=dt;$('e2c').value='all';rc=true;m='range';base=st;ff=relF(fr,base,true)}
+  else if(st&&!dt){$('evd').value=st;$('eve').value='';m='start';base=st;ff=relF(fr,base,true)}
+  else{$('evd').value=d0;$('eve').value='';m='due';base=d0;ff=relF(fr,base,false)}
+  $('e2m').value=m;$('e2b').value='';$('e2f').value=ff.f;$('e2n').value=ff.n||'';
+  var dp=detectPreset({m:m,f:ff.f,n:ff.n,L:0,c:'last'},rc);
+  $('e2p').value=dp.p;$('e2pn').value=dp.n!=null?dp.n:3;
+  mview=pd(d0);mview.setDate(1);mcal();
+  shk();$('evin').focus()
+}
+/* 予定画面から登録が終わったら、Todo欄の入力を片付け、★を引き継ぐ */
+function finishTodoReg(evIds){
+  if(!TPEND)return;
+  if(TPEND.today)S.todos.forEach(function(t){if(evIds.indexOf(t.eventId)>=0)t.today='1'});
+  TPEND=null;clearTdForm()
 }
 
 /* ---------- メモ(タブ式・複数・書式付き) ---------- */
@@ -953,13 +992,14 @@ var WD='日月火水木金土';
 WD.split('').forEach(function(c,i){var l=document.createElement('label');l.innerHTML='<input type=checkbox value='+i+'> '+c;$('rw').appendChild(l);var o=document.createElement('option');o.value=i;o.textContent=c+'曜日';$('rnd').appendChild(o)});
 for(var n=1;n<=5;n++){var op=document.createElement('option');op.value=n;op.textContent='第'+n;$('rnn').appendChild(op)}
 $('tdt').onchange=tdu;$('tdt').oninput=tdu;$('tst').onchange=tdu;$('tst').oninput=tdu;
-$('tdc').onclick=function(){$('tdt').value='';$('tst').value='';tdu()};
+document.querySelectorAll('[data-clr]').forEach(function(b){b.onclick=function(){var t=$(b.dataset.clr);t.value='';t.dispatchEvent(new Event('input'));t.dispatchEvent(new Event('change'))}});
+$('t2eb').onclick=todoToEv;
 $('e2t').onchange=e2u;$('e2m').onchange=e2u;$('e2f').onchange=e2u;$('e2p').onchange=e2u;['e2pn','e2b','e2n','rp1','rp2','rt','e2c'].forEach(function(i){['input','change'].forEach(function(t){$(i).addEventListener(t,e2u)})});$('rw').addEventListener('change',e2u);['evd','eve'].forEach(function(i){['input','change'].forEach(function(t){$(i).addEventListener(t,e2u)})});document.querySelectorAll('input[name=esc]').forEach(function(r){r.onchange=function(){if(!this.checked)return;ESC=this.value;$('evk').value=ESC==='all'?EK:'one';$('evw').textContent='';shk()}});
 ['e2t','e2m','e2b','e2f','e2n','e2a','e2p','e2pn'].forEach(function(i){['change','input'].forEach(function(t){$(i).addEventListener(t,function(){tdTouched=true})})});
 $('evk').onchange=function(){$('evw').textContent='';if($('evk').value!=='one'&&$('e2f').value==='now')$('e2f').value='s0';shk()};$('rt').onchange=shr;
 function openEv(){
   var w=pd(sel),e=pd(sel);
-  if(EM)$('e2t').checked=false;EM=null;tdTouched=false;$('evin').value='';$('evmemo').value='';$('evh').textContent='予定を追加';$('evad').textContent='登録';$('evkw').style.display='';$('evk').value='one';$('escw').style.display='none';ESC='this';$('evdw').style.display='none';$('evtm').value='';setEC(0);
+  $('e2t').checked=false;EM=null;tdTouched=false;TPEND=null;$('evin').value='';$('evmemo').value='';$('evh').textContent='予定を追加';$('evad').textContent='登録';$('evkw').style.display='';$('evk').value='one';$('escw').style.display='none';ESC='this';$('evdw').style.display='none';$('evtm').value='';setEC(0);
   $('evd').value=sel;$('rp1').value=sel;$('rp2').value='';
   MD=[w.getDate()];mdg();
   $('rnn').value=Math.ceil(w.getDate()/7);$('rnd').value=w.getDay();
