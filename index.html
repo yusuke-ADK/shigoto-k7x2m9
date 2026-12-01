@@ -192,7 +192,7 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
 <div class='ov' id='dtm'><div class='md' style='width:min(420px,100%)'>
 <h2><span>予定の詳細</span><span><button class='p' id='dted'>✎ 編集</button> <button id='dtx'>✕</button></span></h2>
 <div id='dtb'></div>
-<div class='row' style='justify-content:flex-end;margin:12px 0 0'><button class='p' id='dted2'>✎ この予定を編集する</button></div>
+<div class='row' style='margin:12px 0 0'><button id='dtdel' style='color:var(--red);border-color:var(--red)'>🗑 削除</button></div>
 </div></div>
 
 <!-- その日の予定一覧(カレンダーの日付をクリック) -->
@@ -206,7 +206,7 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
 <div class='ov' id='tdm'><div class='md' style='width:min(440px,100%)'>
 <h2><span>Todoの詳細</span><span><button class='p' id='tded'>✎ 編集</button> <button id='tdx'>✕</button></span></h2>
 <div id='tdb'></div>
-<div class='row' style='justify-content:space-between;margin:12px 0 0'><button id='tdev' style='display:none'>📅 連動している予定を見る</button><button class='p' id='tded2' style='margin-left:auto'>✎ このTodoを編集する</button></div>
+<div class='row' style='margin:12px 0 0'><button id='tdev' style='display:none'>📅 連動している予定を見る</button></div>
 </div></div>
 
 <!-- 表示時期前のTodo一覧 -->
@@ -463,16 +463,14 @@ function dayList(){
     var r=el("div","ev");r.style.cssText="cursor:pointer;border-left:4px solid "+COLS[e.col||0][0]+";padding:4px 2px 4px 6px";r.title="クリックで詳細を表示";r.onclick=function(){showEv(e)};
     var w=el('div');w.style.cssText='flex:1;min-width:0';
     w.appendChild(el("div",null,(e.time?e.time+" ":"")+e.text+(e.end?'('+fd(e.date)+'〜'+fd(e.end)+')':'')));
-    if(e.memo){w.appendChild(el('div','clamp',e.memo));var mo=el('div','more','＜続き＞');mo.style.display='none';w.appendChild(mo)}
+    if(e.memo){var mm=el('div','mu',e.memo);mm.style.cssText='white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.35;margin-top:2px';w.appendChild(mm)}
     r.appendChild(w);
-    if(e.sid){var q=el('button','del','全削除');q.style.fontSize='12px';q.title='同じ繰り返しの予定をすべて削除';q.onclick=function(ev){ev.stopPropagation();var ids=S.events.filter(function(z){return z.sid===e.sid}).map(function(z){return z.id});ask('同じ繰り返しの予定'+ids.length+'件をすべて削除しますか?'+(S.series.some(function(z){return z.sid===e.sid})?'(終了日なしの繰り返しなので、今後の自動追加もなくなります)':''),function(){S.series=S.series.filter(function(z){return z.sid!==e.sid});S.events=S.events.filter(function(z){return z.sid!==e.sid});S.todos=S.todos.filter(function(z){return ids.indexOf(z.eventId)<0});save();render()})};r.appendChild(q)}
-    var d=el("button","del","✕");d.title='この予定を削除';d.onclick=function(ev){ev.stopPropagation();ask('予定「'+e.text+'」を削除しますか?'+(S.todos.some(function(z){return z.eventId===e.id})?'(連動したTodoも削除されます)':''),function(){S.events=S.events.filter(function(z){return z!==e});S.todos=S.todos.filter(function(z){return z.eventId!==e.id});save();render()})};
-    r.appendChild(d);l.appendChild(r)
+    l.appendChild(r)
   });
   markMore(l)
 }
 
-/* ---------- Todoの詳細(クリックで表示・右上と下に編集ボタン) ---------- */
+/* ---------- Todoの詳細(クリックで表示・右上に編集ボタン) ---------- */
 var TV=null;
 function showTd(t){
   TV=t;var b=$('tdb');b.innerHTML='';
@@ -651,7 +649,9 @@ function showEv(e){
   row('繰り返し',recDesc(e));
   row('Todo連動',todoDesc(e));
   row('メモ',e.memo||'なし');
-  b.appendChild(dl);$('dtm').classList.add('on')
+  b.appendChild(dl);
+  $('dtdel').textContent=e.sid?'🗑 この日の予定だけ削除':'🗑 この予定を削除';
+  $('dtm').classList.add('on')
 }
 /* 繰り返し入力欄に値を入れる */
 function fillRule(ds,sp){
@@ -1119,8 +1119,9 @@ function edelGo(){
   $('edm').classList.remove('on');ET=null;save();render()
 };
 $('dtx').onclick=function(){$('dtm').classList.remove('on')};
-$('dted').onclick=$('dted2').onclick=function(){if(!DV)return;var e=DV;$('dtm').classList.remove('on');openEdit(e)};
-$('tded').onclick=$('tded2').onclick=tdEdit;
+$('dtdel').onclick=function(){if(!DV)return;var e=DV,lk=S.todos.some(function(z){return z.eventId===e.id});ask('予定「'+e.text+'」('+fdw(e.date)+')を削除しますか?'+(lk?'(連動したTodoも削除されます)':''),function(){S.events=S.events.filter(function(z){return z!==e});S.todos=S.todos.filter(function(z){return z.eventId!==e.id});$('dtm').classList.remove('on');DV=null;save();render()})};
+$('dted').onclick=function(){if(!DV)return;var e=DV;$('dtm').classList.remove('on');openEdit(e)};
+$('tded').onclick=tdEdit;
 $('tdx').onclick=function(){$('tdm').classList.remove('on')};
 $('dyx').onclick=function(){$('dym').classList.remove('on')};
 $('dyadd').onclick=function(){if(DY)sel=DY;openEv()};
