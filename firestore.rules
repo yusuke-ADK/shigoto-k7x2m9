@@ -1,0 +1,11 @@
+rules_version = '2';
+// 仕事ボード用 Firestore セキュリティルール
+// ログインしている本人(uid)だけが、自分の users/{uid} 以下を読み書きできる。
+// それ以外(未ログインの人・他のアカウント)は一切読めない・書けない。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
