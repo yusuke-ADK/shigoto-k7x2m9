@@ -171,7 +171,7 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
     <label class="vb"><input type="checkbox" data-p="todo">Todo</label>
     <label class="vb"><input type="checkbox" data-p="memo">メモ</label>
   </div>
-  <span style='flex:1'></span><button id="setb" title="全体設定">⚙ 設定</button>
+  <span style='flex:1'></span><button id="fbst" title="クラウド同期の状態(クリックで設定)" style="display:none"></button><button id="setb" title="全体設定">⚙ 設定</button>
 </header>
 <button id="fab" title="選択中の日に予定を追加">＋</button>
 <div class="wrap h" id="wrap">
@@ -304,6 +304,11 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
 <div class='row'><input type='date' id='cs'>〜<input type='date' id='ce'></div>
 <label class='ck'><input type='checkbox' id='cy' checked>毎年繰り返す(月日のみ使う)</label>
 <div class='row'><button class='p' id='cad'>休みを追加</button></div>
+<div id='fbsec' style='display:none'>
+<h2 style='margin-top:14px'>クラウド同期</h2>
+<div class='row'><button class='p' id='fbin'>Googleでログイン</button><button id='fbout' style='display:none'>ログアウト</button></div>
+<div class='mu' id='fbm' style='font-size:12px'>ログインすると、職場と家のどちらのパソコンでも同じデータが見られます。データはあなたのアカウントでだけ読み書きできます。</div>
+</div>
 <h2 style='margin-top:14px'>データのバックアップ</h2>
 <div class='row'><button id='bkx'>書き出す(ファイル保存)</button><button id='bki'>読み込む</button><input type='file' id='bkf' accept='.json,application/json' style='display:none'></div>
 <div class='mu' id='bkm' style='font-size:12px'>データはこのブラウザの中に保存されています。ときどき書き出しておくと安心です。</div>
@@ -316,8 +321,8 @@ COLS=[['#2563eb','#fff','青'],['#22d3ee','#083344','水色'],['#16a34a','#fff',
 var S={todos:[],events:[],filter:"all",w:{cal:1,todo:1.2,memo:1.2},set:{wk:true,hol:true},
   cl:[{id:'d1',name:'年末年始',yearly:true,sm:12,sd:29,em:1,ed:3}],
   lay:{dir:'h',order:PANES.slice()},vis:{cal:true,todo:true,memo:true},memos:[],mcur:null,series:[],dayH:62,rules:{}};
-var legacyMemo;
-try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);
+var legacyMemo,DEF=JSON.stringify(S);
+function applyObj(o){
   S.todos=o.todos||[];S.events=o.events||[];S.filter=o.filter==="open"?"open":"all";
   if(o.w){if(Array.isArray(o.w)){if(o.w.length===3)S.w={cal:o.w[0],todo:o.w[1],memo:o.w[2]}}else for(var q0 in o.w)S.w[q0]=o.w[q0]}
   if(o.set)for(var q in o.set)S.set[q]=o.set[q];
@@ -326,8 +331,9 @@ try{var r=localStorage.getItem(KEY);if(r){var o=JSON.parse(r);
   if(o.vis)for(var q1 in o.vis)S.vis[q1]=!!o.vis[q1];
   if(o.notes)S.notes=o.notes;
   if(Array.isArray(o.memos))S.memos=o.memos;if(Array.isArray(o.series))S.series=o.series;if(o.dayH)S.dayH=o.dayH;if(o.rules)S.rules=o.rules;
-  S.mcur=o.mcur||null;legacyMemo=o.memo}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  S.mcur=o.mcur||null;legacyMemo=o.memo}
+try{var r=localStorage.getItem(KEY);if(r)applyObj(JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave()}
 function k(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 var today=k(new Date()),sel=today,view=new Date();view.setDate(1);
 var lastDrag=0;
@@ -1196,7 +1202,7 @@ $('vh').onpointerdown=function(ev){
 };
 $('bkx').onclick=function(){var b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='仕事ボード_'+today.replace(/-/g,'')+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href)},1000);$('bkm').textContent='書き出しました('+today+')'};
 $('bki').onclick=function(){$('bkf').click()};
-$('bkf').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var rd=new FileReader();rd.onload=function(){var o;try{o=JSON.parse(rd.result)}catch(e){}if(!o||!Array.isArray(o.todos)||!Array.isArray(o.events)){$('bkm').textContent='このファイルは仕事ボードのバックアップではないようです';return}ask('いまのデータをバックアップの内容で置き換えます。よろしいですか?',function(){try{localStorage.setItem(KEY,rd.result)}catch(e){}location.reload()})};rd.readAsText(f)};
+$('bkf').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var rd=new FileReader();rd.onload=function(){var o;try{o=JSON.parse(rd.result)}catch(e){}if(!o||!Array.isArray(o.todos)||!Array.isArray(o.events)){$('bkm').textContent='このファイルは仕事ボードのバックアップではないようです';return}ask('いまのデータをバックアップの内容で置き換えます。よろしいですか?',function(){try{localStorage.setItem(KEY,rd.result)}catch(e){}syncMeta({dirty:true});location.reload()})};rd.readAsText(f)};
 $('evx').onclick=function(){$('evm').classList.remove('on')};
 $('swk').checked=S.set.wk;$('shl').checked=S.set.hol;
 $('swk').onchange=function(){S.set.wk=this.checked;save();render()};
@@ -1267,9 +1273,103 @@ $('dyadd').onclick=function(){if(DY)sel=DY;openEv()};
 $('hdx').onclick=function(){$('hdm').classList.remove('on')};
 ['evm','stm','edm','cfm','dtm','hdm','dym','tdm'].forEach(function(i){$(i).onclick=function(e){if(e.target===this)this.classList.remove('on')}});
 
+/* ---------- クラウド同期(Firebase) ----------
+   データは Firestore の users/{ログインした人のuid} にだけ保存する。
+   セキュリティルールで「本人のuidだけ読み書き可」にしている(firestore.rules)。
+   このブラウザの localStorage はそのまま手元の控えとして使い続ける。 */
+var FB_CONFIG={ /* Firebaseプロジェクト shigoto-board-e9f08 の設定値(公開しても問題ない値) */
+  apiKey:"AIzaSyDZ3i8DOftOsMzL8LOQNFXQl6YMTQ35rtI",authDomain:"shigoto-board-e9f08.firebaseapp.com",projectId:"shigoto-board-e9f08",
+  storageBucket:"shigoto-board-e9f08.firebasestorage.app",messagingSenderId:"997258521125",appId:"1:997258521125:web:7ce86f9daf3b4257a7adcc"};
+var FBV='13.4.0',SKEY='taskboard.sync',PART=200000,
+  fb={user:null,db:null,ref:null,dev:id(),t:null,unsub:null,pend:null,ready:false,st:''};
+function syncMeta(o){var m={};try{m=JSON.parse(localStorage.getItem(SKEY))||{}}catch(e){}if(o){for(var q in o)m[q]=o[q];try{localStorage.setItem(SKEY,JSON.stringify(m))}catch(e){}}return m}
+function fbStatus(t,msg){fb.st=t;var b=$('fbst');b.style.display='';
+  b.textContent={off:'☁ 未ログイン',ok:'☁ 同期済み',save:'☁ 保存中…',wait:'☁ 確認中…',err:'☁ 同期エラー',stop:'☁ 同期停止中'}[t]||'☁';
+  b.style.color=t==='err'||t==='stop'?'#dc2626':t==='ok'?'#16a34a':'';
+  if(msg)$('fbm').textContent=msg}
+function isBlank(o){return !(o.todos||[]).length&&!(o.events||[]).length&&!(o.series||[]).length&&
+  (o.memos||[]).every(function(m){return !(m.html||'').replace(/<br\s*\/?>|&nbsp;|\s/g,'')})}
+function dlBackup(txt,tag){var b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='仕事ボード_'+tag+'_'+today.replace(/-/g,'')+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}
+function loadJs(u){return new Promise(function(ok,ng){var sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=ng;document.head.appendChild(sc)})}
+function cloudInit(){
+  if(!FB_CONFIG)return;fb.live=true;
+  $('fbsec').style.display='';fbStatus('wait');
+  var base='https://www.gstatic.com/firebasejs/'+FBV+'/';
+  loadJs(base+'firebase-app-compat.js').then(function(){return Promise.all([loadJs(base+'firebase-auth-compat.js'),loadJs(base+'firebase-firestore-compat.js')])}).then(function(){
+    firebase.initializeApp(FB_CONFIG);fb.db=firebase.firestore();
+    firebase.auth().onAuthStateChanged(onUser);
+  }).catch(function(){fbStatus('err','クラウドに接続できませんでした。このパソコンの中には保存されています。')});
+  $('fbin').onclick=function(){var pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+    firebase.auth().signInWithPopup(pv).catch(function(e){if(e&&/popup-blocked|operation-not-supported/.test(e.code||''))firebase.auth().signInWithRedirect(pv);else if(e&&!/popup-closed|cancelled-popup/.test(e.code||''))fbStatus('err','ログインできませんでした('+(e.code||e.message)+')')})};
+  $('fbout').onclick=function(){ask('ログアウトすると同期が止まります(このパソコンのデータは残ります)。よろしいですか?',function(){firebase.auth().signOut()})};
+  $('fbst').onclick=function(){$('setb').click()};
+  window.addEventListener('beforeunload',function(e){if(fb.t){flush();e.preventDefault();e.returnValue=''}});
+  setInterval(function(){if(fb.pend&&!busy())applyRemote(fb.pend)},1500);
+}
+function onUser(u){
+  if(fb.unsub){fb.unsub();fb.unsub=null}
+  fb.user=u;fb.ready=false;
+  $('fbin').style.display=u?'none':'';$('fbout').style.display=u?'':'none';
+  if(!u){fbStatus('off','ログインすると、職場と家のどちらのパソコンでも同じデータが見られます。データはあなたのアカウントでだけ読み書きできます。');return}
+  fb.ref=fb.db.collection('users').doc(u.uid);fbStatus('wait','ログイン中: '+(u.email||'')+'　クラウドのデータを確認しています…');
+  fb.ref.get({source:'server'}).then(function(d){
+    if(!d.exists){ /* 初めて: このパソコンのデータをクラウドへ移す */
+      return push(true).then(function(){toastMsg('このパソコンのデータをクラウドに保存しました')})}
+    var me=syncMeta(),rm=d.data(),local=JSON.stringify(S);
+    return fetchParts(rm).then(function(txt){
+      if(txt===local||isBlank(S)||(me.uid===u.uid&&!me.dirty)){return useRemote(txt,rm)}
+      if(me.uid===u.uid&&me.rev===rm.rev){return push()}
+      /* このパソコンにもクラウドにも別々のデータがある */
+      return new Promise(function(done){
+        ask('このパソコンには、クラウドとは違うデータがあります。\nクラウドのデータに切り替えますか?\n(このパソコンのデータは念のためファイルに書き出してから切り替えます)',function(){dlBackup(local,'このPCの控え');useRemote(txt,rm);done()});
+        $('cfmn').onclick=function(){$('cfm').classList.remove('on');
+          ask('では、このパソコンのデータでクラウドを上書きしますか?\n(クラウドの今のデータは念のためファイルに書き出します)',function(){dlBackup(txt,'クラウドの控え');push().then(done)});
+          $('cfmn').onclick=function(){$('cfm').classList.remove('on');fbStatus('stop','同期を止めています。「ログアウト」してから再度ログインすると、もう一度選べます。');done('stop')}}
+      })
+    })
+  }).then(function(r){if(r==='stop'||fb.user!==u)return;fb.ready=true;listen();if(syncMeta().dirty)cloudSave();else if(fb.st==='wait')fbStatus('ok','ログイン中: '+(u.email||'')+'　自動でクラウドに保存されます。')})
+  .catch(function(e){fbStatus('err','クラウドの読み込みに失敗しました('+(e.code||e.message)+')。このパソコンの中には保存されています。')})
+}
+function fetchParts(rm){
+  return fb.ref.collection('parts').get({source:'server'}).then(function(q){
+    var a=[];q.forEach(function(d){a[Number(d.id)]=d.data().d});
+    return a.slice(0,rm.n||a.length).join('')})
+}
+function useRemote(txt,rm){syncMeta({uid:fb.user.uid,rev:rm.rev,dirty:false});applyRemote(JSON.parse(txt))}
+function listen(){
+  fb.unsub=fb.ref.onSnapshot(function(d){
+    if(!d.exists||d.metadata.hasPendingWrites)return;var rm=d.data();
+    if(rm.dev===fb.dev||rm.rev===syncMeta().rev)return;
+    fetchParts(rm).then(function(txt){syncMeta({rev:rm.rev});if(!fb.t)syncMeta({dirty:false});applyRemote(JSON.parse(txt));toastMsg('別のパソコンでの変更を反映しました')})
+  },function(e){fbStatus('err','同期が切れました('+(e.code||e.message)+')。ページを開き直してください。')})
+}
+function cloudSave(){
+  if(!FB_CONFIG||!fb.live)return;syncMeta({dirty:true}); /* 起動時の自動保存は変更扱いにしない */
+  if(!fb.ready)return;
+  clearTimeout(fb.t);fbStatus('save');fb.t=setTimeout(flush,1200)}
+function flush(){clearTimeout(fb.t);fb.t=null;if(fb.ready)push()}
+function push(first){
+  var u=fb.user,txt=JSON.stringify(S),n=Math.max(1,Math.ceil(txt.length/PART)),rev=Date.now(),b=fb.db.batch(),old=syncMeta().n||0;
+  for(var i=0;i<n;i++)b.set(fb.ref.collection('parts').doc(String(i)),{d:txt.slice(i*PART,(i+1)*PART)});
+  for(var j=n;j<old;j++)b.delete(fb.ref.collection('parts').doc(String(j)));
+  b.set(fb.ref,{rev:rev,n:n,dev:fb.dev,at:firebase.firestore.FieldValue.serverTimestamp()});
+  syncMeta({uid:u.uid,rev:rev,n:n});
+  return b.commit().then(function(){if(syncMeta().rev===rev&&!fb.t){syncMeta({dirty:false});fbStatus('ok','ログイン中: '+(u.email||'')+'　自動でクラウドに保存されます。')}})
+  .catch(function(e){fbStatus('err','クラウドへの保存に失敗しました('+(e.code||e.message)+')。このパソコンの中には保存されています。')})
+}
+/* 入力中・編集画面を開いている間は、別のパソコンからの変更を待ってから反映する */
+function busy(){var a=document.activeElement;return !!document.querySelector('.ov.on:not(#dym):not(#hdm):not(#stm)')||a===$('memo')||a===$('mtitle')}
+function applyRemote(o){
+  if(busy()){fb.pend=o;return}fb.pend=null;
+  S=JSON.parse(DEF);applyObj(o);
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  layout();render();memos();$('swk').checked=S.set.wk;$('shl').checked=S.set.hol;
+  if($('stm').classList.contains('on')){cll();sord();$('sdir').value=S.lay.dir}
+}
+function toastMsg(m){if(typeof toast==='function')toast(m);else $('fbm').textContent=m}
 layout();function chkDay(){var n=k(new Date());if(n!==today){if(sel===today)sel=n;today=n;render()}}
 document.addEventListener('visibilitychange',chkDay);setInterval(chkDay,60000);
-migrateLk();render();initMemos();
+migrateLk();render();initMemos();cloudInit();
 })();
 </script>
 </body>
