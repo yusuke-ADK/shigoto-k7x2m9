@@ -161,6 +161,44 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
 /* 右下の＋ボタン(スマホ) */
 #fab{display:none;position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:0;background:var(--ac);color:#fff;font-size:28px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.28);z-index:40;padding:0}
 @media(max-width:900px){body.hascal #fab{display:block}}
+/* ---------- 操作しやすさの改善 ---------- */
+/* 保存・削除のあとに出るお知らせ(削除は「元に戻す」付き) */
+#toast{position:fixed;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateY(20px);opacity:0;pointer-events:none;z-index:70;display:flex;align-items:center;gap:10px;max-width:calc(100% - 24px);background:#1f2937;color:#fff;border-radius:10px;padding:9px 14px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3);transition:opacity .18s,transform .18s}
+#toast.on{opacity:1;transform:none;pointer-events:auto}
+#toast button{border:0;background:none;color:#93c5fd;font-weight:700;padding:4px 6px;white-space:nowrap}
+:root[data-theme="dark"] #toast{background:#f3f4f6;color:#111827}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #toast{background:#f3f4f6;color:#111827}:root:not([data-theme="light"]) #toast button{color:#1d4ed8}}
+:root[data-theme="dark"] #toast button{color:#1d4ed8}
+/* 画面の✕(閉じる)を押しやすく */
+.md>h2:first-child button:not(.p):last-child,.md>h2:first-child>button{min-width:32px;min-height:30px}
+.md>h2:first-child{position:sticky;top:-12px;background:var(--card);z-index:2;padding:4px 0;margin-top:-4px}
+@media(max-width:700px){#dym .md>h2:first-child{top:-6px}}
+.t .del:hover{color:var(--red)}
+button:focus-visible,.ntab:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+/* スマホ・タブレット(指で操作)ではボタンを大きく */
+@media (pointer:coarse),(max-width:700px){
+  .top button,.top .vb{min-height:34px}
+  .vb input{width:18px;height:18px}
+  #p-cal #pm,#p-cal #nm{min-width:34px;min-height:40px;font-size:24px;padding:2px 4px}
+  #p-cal #ml{min-width:0}
+  .sw{width:28px;height:28px}
+  #p-cal #tdy,#p-cal #evopen{min-height:36px}
+  #cal .dn small.tdc{padding:0 5px;line-height:18px;background:var(--sel);border-radius:9px}
+  .tabs button,#tmb,#tad,#tsort,.row>button:not(.sw),.md .row button:not(.sw),.md>h2:first-child button,.dyn button{min-height:36px}
+  .md>h2:first-child button:not(.p),.md>h2:first-child>button{min-width:40px}
+  .dyn button{min-width:40px;font-size:22px}
+  .t .st{padding:10px 10px;font-size:18px}
+  .t .del{padding:10px 12px;font-size:15px}
+  .ntab{min-height:34px;padding:2px 2px 2px 10px}
+  .ntab .nx{padding:6px 9px;font-size:14px}
+  .mtb button{min-height:34px;min-width:36px}
+  .dgrid button,.mday{min-height:38px}
+  button.clr{min-height:32px;padding:2px 10px}
+  input[type=date],input[type=time],select{min-height:34px}
+  #toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+}
+/* 右下の＋ボタンが一番下の項目にかぶらないよう余白 */
+@media(max-width:900px){body.hascal{padding-bottom:84px}}
 </style>
 </head>
 <body>
@@ -174,6 +212,7 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
   <span style='flex:1'></span><button id="setb" title="全体設定">⚙ 設定</button>
 </header>
 <button id="fab" title="選択中の日に予定を追加">＋</button>
+<div id="toast" role="status" aria-live="polite"><span id="toastm"></span><button id="toastb" style="display:none">元に戻す</button></div>
 <div class="wrap h" id="wrap">
   <section class="card" id="p-cal">
     <div class="cal-h"><span class="cn"><button id="pm">‹</button><span id="ml"></span><button id="nm">›</button><button id="tdy" title="今日の日付に戻る">今日</button></span><button class="p" id="evopen" title="予定を追加(日付をダブルクリックでも追加できます)">＋ 予定を追加</button></div>
@@ -336,7 +375,8 @@ function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 
 /* ---------- カレンダー ---------- */
-function selLabel(){$("selL").textContent="選択中: "+sel+(hn(sel)?" "+hn(sel):"")+(cls(sel)?" ("+cls(sel)+")":"")+" / クリックでその日の予定・ダブルクリックで予定追加"}
+var TOUCH=matchMedia('(pointer:coarse)').matches;
+function selLabel(){$("selL").textContent="選択中: "+sel+(hn(sel)?" "+hn(sel):"")+(cls(sel)?" ("+cls(sel)+")":"")+(TOUCH?" / タップでその日の予定・ダブルタップで予定追加":" / クリックでその日の予定・ダブルクリックで予定追加")}
 /* 1回クリック=その日の予定一覧を画面に表示 / ダブルクリック=予定追加画面 */
 var lastTap={k:'',t:0},tapTimer=null;
 function pick(key){
@@ -461,7 +501,7 @@ function todos(){
     var gh=el("span","gh","⋮⋮");gh.title="ドラッグで並べ替え";
     gh.onpointerdown=function(ev){tdDrag(ev,a,i,r,l)};
     var cb=el("label","cb"),c=document.createElement("input");c.type="checkbox";c.checked=!!t.done;
-    c.onchange=function(){t.done=c.checked;save();render()};cb.appendChild(c);
+    c.onchange=function(){t.done=c.checked;save();render();if(t.done)toast('完了: '+t.text,function(){t.done=false;save();render()})};cb.appendChild(c);
     var b=el("div","b");b.title="クリックで詳細を表示";b.onclick=function(){showTd(t)};
     b.appendChild(el("div","x",(t.eventId?"📅 ":"")+(t.time?t.time+" ":"")+t.text));
     var fdd=function(x){return fd(x)+"("+WDN[pd(x).getDay()]+")"},ds=t.start&&t.date?"期間: "+fdd(t.start)+"〜"+fdd(t.date):t.date?"期限: "+fdd(t.date):"";
@@ -686,7 +726,7 @@ function openSeries(v){
   if(!ds.length){S.series.pop();delete S.rules[sid];$('evw').textContent='条件に合う日がありません';return}
   $('evw').textContent='';$('evin').value='';$('evmemo').value='';IR=[];irl();$('evm').classList.remove('on');
   if(TPEND){if(!TPEND.tid)TPEND.today=false;finishTodoReg(S.events.filter(function(z){return z.sid===sid}).map(function(z){return z.id}))}
-  sel=ds[0];view=pd(ds[0]);view.setDate(1);save();render()
+  sel=ds[0];view=pd(ds[0]);view.setDate(1);save();render();toast('繰り返しの予定を登録しました')
 }
 function gen(){
   var kind=$('evk').value,out=[];
@@ -813,7 +853,7 @@ function saveEv(){
   if(!e.lk&&t&&!tdTouched){t.text=v;t.time=tm;t.memo=mm;if(old!==e.date)setTdDate(t,e.date)}
   else if($('e2t').checked){e.lk=mkLk();syncTodo(e,true)}
   else unlinkTodo(e);
-  $('evm').classList.remove('on');EM=null;sel=e.date;view=pd(e.date);view.setDate(1);save();render()
+  $('evm').classList.remove('on');EM=null;sel=e.date;view=pd(e.date);view.setDate(1);save();render();toast('予定を保存しました')
 }
 /* 繰り返し(定期・不定期)の条件を含めて編集。日付が同じ予定はそのまま残し、条件から外れた予定を削除、新しい日付を追加する */
 function saveAll(e,v,kind){
@@ -846,9 +886,9 @@ function saveAll(e,v,kind){
     S.series=S.series.filter(function(z){return z.sid!==sid});
     if(kind==='rep'&&!rp2)S.series.push({id:sid,sid:sid,col:EC,text:v,time:tm,memo:mm,adj:adjm,rule:rl,upto:lim,lk:(tdTouched||!old)?lk:old.lk});
     var keep=exd[e.date]&&nd.indexOf(e.date)>=0?e.date:nd[0];
-    $('evm').classList.remove('on');EM=null;sel=keep;view=pd(keep);view.setDate(1);save();render()
+    $('evm').classList.remove('on');EM=null;sel=keep;view=pd(keep);view.setDate(1);save();render();toast('予定を保存しました')
   }
-  if(rm.length)ask('繰り返し条件の変更で、'+rm.length+'件の予定が削除され、'+ad.length+'件が追加されます(削除される予定に連動したTodoも消えます)。よろしいですか?',go);else go()
+  if(rm.length)ask('繰り返し条件の変更で、'+rm.length+'件の予定が削除され、'+ad.length+'件が追加されます(削除される予定に連動したTodoも消えます)。よろしいですか?',go,{ok:'変更する',done:'変更しました'});else go()
 }
 function rangeCtx(){return $('evk').value==='one'&&!!$('eve').value&&$('eve').value>$('evd').value}
 /* かんたん選択 → 細かい設定(日付の持ち方・出す時期)へ変換 */
@@ -932,7 +972,7 @@ function addEv(){
   });
   finishTodoReg(nids);
   $('evin').value='';$('evmemo').value='';IR=[];irl();$('evm').classList.remove('on');
-  sel=ds[0];view=pd(ds[0]);view.setDate(1);save();render()
+  sel=ds[0];view=pd(ds[0]);view.setDate(1);save();render();toast(ds.length>1?'予定を'+ds.length+'件登録しました':'予定を登録しました('+fd(ds[0])+')')
 }
 /* 不定期: ミニカレンダーで日付をクリック */
 function togIR(x){var i=IR.indexOf(x);if(i<0)IR.push(x);else IR.splice(i,1);irl();mcal();e2u()}
@@ -972,7 +1012,7 @@ function add(){
   if(st&&dt&&st>dt){var z=st;st=dt;dt=z}
   var ed=dt||st;
   S.todos.push({id:id(),text:v,start:st,date:dt,from:fr,done:false,memo:mm,today:$("ttd").checked?'1':'',auto:!!(ed&&$("tau").checked)});
-  clearTdForm();save();render()
+  clearTdForm();save();render();toast(fr&&fr>today?'Todoを追加しました('+fd(fr)+'からTodo欄に出ます)':'Todoを追加しました')
 }
 function clearTdForm(){$("tin").value="";$("tdt").value="";$("tst").value="";$("tfr").value="";$("ttd").checked=false;$("tau").checked=false;$("tmemo").value="";tdet(false);tdu()}
 /* 「カレンダーにも登録」: Todo欄の入力内容を「予定を追加」画面に写して開く(Todoにも登録=チェック済み) */
@@ -1045,10 +1085,25 @@ function delMemo(m){
     S.memos.splice(i,1);S.mcur=S.memos.length?S.memos[Math.min(i,S.memos.length-1)].id:null;save();memos()
   })
 }
-function ask(msg,fn){
-  $('cfmt').textContent=msg;$('cfm').classList.add('on');
+/* 確認画面。o.ok=ボタンの文字(既定「削除」)、o.undo=false で「元に戻す」を出さない */
+function ask(msg,fn,o){
+  o=o||{};
+  $('cfmt').textContent=msg;$('cfmy').textContent=o.ok||'削除';$('cfm').classList.add('on');
   $('cfmn').onclick=function(){$('cfm').classList.remove('on')};
-  $('cfmy').onclick=function(){$('cfm').classList.remove('on');fn()}
+  $('cfmy').onclick=function(){$('cfm').classList.remove('on');var snap=o.undo===false?null:JSON.stringify(S);fn();if(snap)toast(o.done||'削除しました',function(){restore(snap)})};
+  setTimeout(function(){if(matchMedia('(pointer:fine)').matches)$('cfmy').focus()},0)
+}
+/* 画面下に短いお知らせ。undoを渡すと「元に戻す」ボタン付き */
+var toastT=null;
+function toast(msg,undo){
+  $('toastm').textContent=msg;var b=$('toastb');b.style.display=undo?'':'none';
+  b.onclick=function(){$('toast').classList.remove('on');if(undo)undo()};
+  $('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){$('toast').classList.remove('on')},undo?6000:2200)
+}
+function restore(snap){
+  var o=JSON.parse(snap);Object.keys(o).forEach(function(q){S[q]=o[q]});
+  document.querySelectorAll('.ov.on').forEach(function(m){if(m.id!=='dym'&&m.id!=='hdm'&&m.id!=='stm')m.classList.remove('on')});
+  save();render();memos();if($('stm').classList.contains('on')){cll();sord()}toast('元に戻しました')
 }
 function mtabs(){
   var tb=$('mtabs');tb.innerHTML='';
@@ -1196,7 +1251,7 @@ $('vh').onpointerdown=function(ev){
 };
 $('bkx').onclick=function(){var b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='仕事ボード_'+today.replace(/-/g,'')+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href)},1000);$('bkm').textContent='書き出しました('+today+')'};
 $('bki').onclick=function(){$('bkf').click()};
-$('bkf').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var rd=new FileReader();rd.onload=function(){var o;try{o=JSON.parse(rd.result)}catch(e){}if(!o||!Array.isArray(o.todos)||!Array.isArray(o.events)){$('bkm').textContent='このファイルは仕事ボードのバックアップではないようです';return}ask('いまのデータをバックアップの内容で置き換えます。よろしいですか?',function(){try{localStorage.setItem(KEY,rd.result)}catch(e){}location.reload()})};rd.readAsText(f)};
+$('bkf').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var rd=new FileReader();rd.onload=function(){var o;try{o=JSON.parse(rd.result)}catch(e){}if(!o||!Array.isArray(o.todos)||!Array.isArray(o.events)){$('bkm').textContent='このファイルは仕事ボードのバックアップではないようです';return}ask('いまのデータをバックアップの内容で置き換えます。よろしいですか?',function(){try{localStorage.setItem(KEY,rd.result)}catch(e){}location.reload()},{ok:'置き換える',undo:false})};rd.readAsText(f)};
 $('evx').onclick=function(){$('evm').classList.remove('on')};
 $('swk').checked=S.set.wk;$('shl').checked=S.set.hol;
 $('swk').onchange=function(){S.set.wk=this.checked;save();render()};
@@ -1222,7 +1277,7 @@ $('edsv').onclick=function(){
   }else{
     saveTdEdit()
   }
-  $('edm').classList.remove('on');ET=null;save();render()
+  $('edm').classList.remove('on');ET=null;save();render();toast('保存しました')
 };
 function saveTdEdit(){
     var v=$('edt').value.trim();if(!v||!ET||ET.k!=='td')return false;var r=ET.r;
@@ -1261,11 +1316,28 @@ swipe($('cal'),goMonth);swipe($('dyl'),dyGo);
 /* 横スクロール(トラックパッド)でも月を移動 */
 var wheelT=0;$('cal').addEventListener('wheel',function(e){if(Math.abs(e.deltaX)>Math.abs(e.deltaY)&&Math.abs(e.deltaX)>30&&Date.now()-wheelT>600){wheelT=Date.now();e.preventDefault();goMonth(e.deltaX>0?1:-1)}},{passive:false});
 /* キーボード: その日のシートを開いているときは ← → で日を移動 */
-document.addEventListener('keydown',function(e){if(!$('dym').classList.contains('on')||document.querySelector('.ov.on:not(#dym)'))return;if(e.key==='ArrowLeft')dyGo(-1);else if(e.key==='ArrowRight')dyGo(1);else if(e.key==='Escape')$('dym').classList.remove('on')});
+document.addEventListener('keydown',function(e){if(!$('dym').classList.contains('on')||document.querySelector('.ov.on:not(#dym)'))return;if(e.key==='ArrowLeft')dyGo(-1);else if(e.key==='ArrowRight')dyGo(1)});
 $('fab').onclick=openEv;
 $('dyadd').onclick=function(){if(DY)sel=DY;openEv()};
 $('hdx').onclick=function(){$('hdm').classList.remove('on')};
-['evm','stm','edm','cfm','dtm','hdm','dym','tdm'].forEach(function(i){$(i).onclick=function(e){if(e.target===this)this.classList.remove('on')}});
+/* 外側クリック・Escで閉じる。入力中の内容がある画面(予定追加・編集)は確認してから閉じる */
+function fsig(m){return [].map.call(m.querySelectorAll('input,select,textarea'),function(x){return x.type==='checkbox'||x.type==='radio'?x.checked:x.value}).join('\u0001')+'|'+(m.id==='evm'?IR.join(',')+MD.join(',')+EC:'')}
+var SIG={};
+function closeOv(m){
+  if((m.id==='evm'||m.id==='edm')&&SIG[m.id]!=null&&fsig(m)!==SIG[m.id]){ask('入力した内容は保存されていません。閉じてもよいですか?',function(){m.classList.remove('on');if(m.id==='edm')ET=null},{ok:'閉じる',undo:false});return}
+  m.classList.remove('on');if(m.id==='edm')ET=null
+}
+['evm','edm'].forEach(function(i){
+  new MutationObserver(function(){var m=$(i),on=m.classList.contains('on');if(on&&!m._on){$('toast').classList.remove('on');setTimeout(function(){SIG[i]=fsig(m);if(matchMedia('(pointer:fine)').matches){var f=$(i==='evm'?'evin':'edt');if(f&&!f.value)f.focus()}},0)}m._on=on}).observe($(i),{attributes:true,attributeFilter:['class']})
+});
+['evm','stm','edm','cfm','dtm','hdm','dym','tdm'].forEach(function(i){$(i).onclick=function(e){if(e.target===this)closeOv(this)}});
+function topOv(){var a=[].slice.call(document.querySelectorAll('.ov.on'));if(!a.length)return null;return a.reduce(function(p,c){return (Number(getComputedStyle(c).zIndex)||0)>=(Number(getComputedStyle(p).zIndex)||0)?c:p})}
+document.addEventListener('keydown',function(e){
+  var m=topOv();if(!m)return;
+  if(e.key==='Escape'){if(e.isComposing)return;e.preventDefault();if(m.id==='cfm')$('cfmn').click();else closeOv(m)}
+  else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){var b={evm:'evad',edm:'edsv',dtm:'dted',tdm:'tded'}[m.id];if(b){e.preventDefault();$(b).click()}}
+});
+$('edt').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('edsv').click()}});
 
 layout();function chkDay(){var n=k(new Date());if(n!==today){if(sel===today)sel=n;today=n;render()}}
 document.addEventListener('visibilitychange',chkDay);setInterval(chkDay,60000);
