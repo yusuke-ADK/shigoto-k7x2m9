@@ -276,6 +276,7 @@ button.clr{font-size:11px;padding:1px 6px;color:var(--mu);white-space:nowrap}
 <div id='edfw' style='display:none'><label>Todo欄に出す日(空欄=すぐ表示)</label><div class='row' style='margin:0;flex-wrap:nowrap'><input type='date' id='edfr' style='flex:1'><button class='clr' data-clr='edfr' title='表示日をクリア(すぐ表示)'>クリア</button></div></div>
 <div id='edmw'><label>メモ(長文OK)</label><textarea id='edmm' rows='8'></textarea></div>
 <label class='ck' id='edauw' style='display:none'><input type='checkbox' id='edau'>期間中は自動で★にする</label>
+<div id='ed2ew' style='display:none;margin-top:6px'><button id='ed2e' title='入力した内容を保存して「予定を追加」画面を開きます(このTodoと連動します)'>📅 カレンダーにも登録…</button></div>
 <label class='ck' id='edallw' style='display:none'><input type='checkbox' id='edall'>同じ繰り返しの予定すべてに、見出し・時刻・メモを反映</label>
 <div class='row' style='justify-content:space-between;margin-top:10px'><span><button id='edel'>削除</button> <button id='edcut' style='display:none' title='この日以降の同じ繰り返しを削除して、繰り返しを終わらせます'>この日以降も削除</button></span><button class='p' id='edsv'>保存</button></div>
 </div></div>
@@ -684,7 +685,7 @@ function openSeries(v){
   var ds=S.events.filter(function(z){return z.sid===sid}).map(function(z){return z.date}).sort();
   if(!ds.length){S.series.pop();delete S.rules[sid];$('evw').textContent='条件に合う日がありません';return}
   $('evw').textContent='';$('evin').value='';$('evmemo').value='';IR=[];irl();$('evm').classList.remove('on');
-  if(TPEND){TPEND.today=false;finishTodoReg([])}
+  if(TPEND){if(!TPEND.tid)TPEND.today=false;finishTodoReg(S.events.filter(function(z){return z.sid===sid}).map(function(z){return z.id}))}
   sel=ds[0];view=pd(ds[0]);view.setDate(1);save();render()
 }
 function gen(){
@@ -985,13 +986,23 @@ function relF(fr,base,allowAfter){
 }
 function todoToEv(){
   var v=$("tin").value.trim();if(!v){$("tin").focus();$("tin").placeholder="先にやることを入力してください";return}
-  var st=$("tst").value,dt=$("tdt").value,fr=$("tfr").value;
+  fillEvFromTodo({text:v,start:$("tst").value,date:$("tdt").value,from:$("tfr").value,memo:$("tmemo").value,auto:$("tau").checked},{today:$("ttd").checked})
+}
+/* 登録済みのTodo(編集画面)から「カレンダーにも登録」: 予定を作り、このTodoをその予定に連動させる */
+function editTdToEv(){
+  if(!ET||ET.k!=='td')return;var t=ET.r;
+  if(!saveTdEdit())return;
+  $('edm').classList.remove('on');ET=null;save();render();
+  fillEvFromTodo(t,{today:false,tid:t.id})
+}
+function fillEvFromTodo(o,pend){
+  var v=o.text,st=o.start||'',dt=o.date||'',fr=o.from||'';
   if(st&&dt&&st>dt){var z=st;st=dt;dt=z}
   var d0=st||dt||sel;
   pick(d0);openEv();
-  TPEND={today:$("ttd").checked};
-  $('evin').value=v;$('evmemo').value=$("tmemo").value;
-  $('e2t').checked=true;$('e2a').checked=!!((st||dt)&&$("tau").checked);
+  TPEND=pend;
+  $('evin').value=v;$('evmemo').value=o.memo||'';if(o.time)$('evtm').value=o.time;
+  $('e2t').checked=true;$('e2a').checked=!!((st||dt)&&o.auto);
   var m,base,ff,rc=false;
   if(st&&dt&&dt>st){$('evd').value=st;$('eve').value=dt;$('e2c').value='all';rc=true;m='range';base=st;ff=relF(fr,base,true)}
   else if(st&&!dt){$('evd').value=st;$('eve').value='';m='start';base=st;ff=relF(fr,base,true)}
@@ -1005,8 +1016,18 @@ function todoToEv(){
 /* 予定画面から登録が終わったら、Todo欄の入力を片付け、★を引き継ぐ */
 function finishTodoReg(evIds){
   if(!TPEND)return;
+  if(TPEND.tid){linkExistingTodo(TPEND.tid,evIds);TPEND=null;return}
   if(TPEND.today)S.todos.forEach(function(t){if(evIds.indexOf(t.eventId)>=0)t.today='1'});
   TPEND=null;clearTdForm()
+}
+/* 既存のTodoを、作った予定(複数なら最初の日)に連動させる。新しく自動で作られたTodoは既存のTodoに置き換える(完了・★はそのまま) */
+function linkExistingTodo(tid,evIds){
+  var t=S.todos.filter(function(z){return z.id===tid})[0];if(!t||t.eventId)return;
+  var evs=S.events.filter(function(z){return evIds.indexOf(z.id)>=0&&z.lk}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  if(!evs.length)return;
+  var e0=evs[0];
+  S.todos=S.todos.filter(function(z){return z===t||z.eventId!==e0.id});
+  t.eventId=e0.id;syncTodo(e0,false)
 }
 
 /* ---------- メモ(タブ式・複数・書式付き) ---------- */
@@ -1188,7 +1209,7 @@ $('cad').onclick=function(){var s=$('cs').value,e=$('ce').value||s;if(!s)return;
 /* ---------- 編集モーダル ---------- */
 var ET=null;
 function editEv(e){openEdit(e)}
-function editTd(t){ET={k:'td',r:t};$('edh').textContent='Todoを編集';$('edt').value=t.text;$('edd').value=t.date||'';$('edmm').value=t.memo||'';$('eds').value=t.start||'';$('edsw').style.display='';$('eddl').textContent='期限';$('edau').checked=!!t.auto;$('edauw').style.display='';$('edfr').value=t.from||'';$('edfw').style.display='';$('edtmw').style.display='none';$('edmw').style.display='';$('edallw').style.display='none';$('edcut').style.display='none';$('edm').classList.add('on')}
+function editTd(t){ET={k:'td',r:t};$('edh').textContent='Todoを編集';$('edt').value=t.text;$('edd').value=t.date||'';$('edmm').value=t.memo||'';$('eds').value=t.start||'';$('edsw').style.display='';$('eddl').textContent='期限';$('edau').checked=!!t.auto;$('edauw').style.display='';$('edfr').value=t.from||'';$('edfw').style.display='';$('edtmw').style.display='none';$('edmw').style.display='';$('edallw').style.display='none';$('edcut').style.display='none';$('ed2ew').style.display=t.eventId?'none':'';$('edm').classList.add('on')}
 $('edx').onclick=function(){$('edm').classList.remove('on');ET=null};
 $('edsv').onclick=function(){
   var v=$('edt').value.trim();if(!v||!ET)return;var r=ET.r;
@@ -1199,12 +1220,18 @@ $('edsv').onclick=function(){
     if($('edall').checked&&r.sid)S.series.forEach(function(z){if(z.sid===r.sid){z.text=v;z.time=tm;z.memo=mm}});
     sel=d;view=pd(d);view.setDate(1)
   }else{
-    r.text=v;r.start=$('eds').value;r.date=$('edd').value;r.auto=$('edau').checked;r.from=$('edfr').value;r.memo=$('edmm').value;
-    if(r.start&&r.date&&r.start>r.date){var zz=r.start;r.start=r.date;r.date=zz}
-    if(r.eventId)S.events.forEach(function(z){if(z.id===r.eventId){var nd=r.date||r.start||z.date;if(z.end)z.end=addDays(z.end,daysBetween(z.date,nd));z.text=v;z.date=nd;z.memo=r.memo;delete z.lk}})
+    saveTdEdit()
   }
   $('edm').classList.remove('on');ET=null;save();render()
 };
+function saveTdEdit(){
+    var v=$('edt').value.trim();if(!v||!ET||ET.k!=='td')return false;var r=ET.r;
+    r.text=v;r.start=$('eds').value;r.date=$('edd').value;r.auto=$('edau').checked;r.from=$('edfr').value;r.memo=$('edmm').value;
+    if(r.start&&r.date&&r.start>r.date){var zz=r.start;r.start=r.date;r.date=zz}
+    if(r.eventId)S.events.forEach(function(z){if(z.id===r.eventId){var nd=r.date||r.start||z.date;if(z.end)z.end=addDays(z.end,daysBetween(z.date,nd));z.text=v;z.date=nd;z.memo=r.memo;delete z.lk}});
+    return true
+}
+$('ed2e').onclick=editTdToEv;
 $('edcut').onclick=function(){if(!ET||ET.k!=='ev')return;var r=ET.r;ask('この日('+r.date+')以降の同じ繰り返しの予定を削除し、繰り返しを終わらせますか?',function(){var ids=S.events.filter(function(z){return z.sid===r.sid&&z.date>=r.date}).map(function(z){return z.id});S.events=S.events.filter(function(z){return ids.indexOf(z.id)<0});S.todos=S.todos.filter(function(z){return ids.indexOf(z.eventId)<0});S.series=S.series.filter(function(z){return z.sid!==r.sid});$('edm').classList.remove('on');ET=null;save();render()})};
 $('evdel').onclick=function(){if(!EM)return;var e=EM;ask('予定「'+e.text+'」を削除しますか?'+(S.todos.some(function(z){return z.eventId===e.id})?'(連動したTodoも削除されます)':''),function(){S.events=S.events.filter(function(z){return z!==e});S.todos=S.todos.filter(function(z){return z.eventId!==e.id});$('evm').classList.remove('on');EM=null;save();render()})};
 $('evcut').onclick=function(){if(!EM)return;var r=EM;ask('この日('+r.date+')以降の同じ繰り返しの予定を削除し、繰り返しを終わらせますか?',function(){var ids=S.events.filter(function(z){return z.sid===r.sid&&z.date>=r.date}).map(function(z){return z.id});S.events=S.events.filter(function(z){return ids.indexOf(z.id)<0});S.todos=S.todos.filter(function(z){return ids.indexOf(z.eventId)<0});S.series=S.series.filter(function(z){return z.sid!==r.sid});$('evm').classList.remove('on');EM=null;save();render()})};
