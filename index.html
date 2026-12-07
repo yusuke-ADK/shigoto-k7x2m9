@@ -44,7 +44,7 @@ textarea{width:100%;resize:vertical}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
 .dow{font-size:12px;color:var(--mu);padding:2px 0}
 .day{position:relative;min-height:var(--dh,62px);display:flex;flex-direction:column;align-items:stretch;text-align:left;border:1px solid var(--bd);border-radius:6px;padding:1px 3px;font-size:12px;overflow:hidden;min-width:0;cursor:pointer;user-select:none}
-.dn{font-weight:600}.dn small{font-weight:400;color:var(--ac);margin-left:4px;font-size:10px}
+.dn{font-weight:600}.dn small{font-weight:400;color:var(--ac);margin-left:4px;font-size:10px}.dn small.tdc{cursor:pointer;padding:0 3px;border-radius:4px}.dn small.tdc:hover{background:var(--ac);color:#fff}
 .ce,.ch,.cm{display:block;font-size:10px;line-height:1.3;margin-top:1px;border-radius:3px;padding:0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ce{background:var(--ac);color:var(--acx);cursor:grab;touch-action:none}.ce.dg{opacity:.35}
 .ch{color:var(--red)}.cm{color:var(--mu)}
@@ -315,7 +315,7 @@ function cal(){
     var b=el("div","day"+(d.getMonth()!==view.getMonth()?" o":"")+(d.getDay()===0?" sun":"")+(d.getDay()===6?" sat":"")+(key===today?" today":"")+(key===sel?" sel":"")+(hn(key)?" hol":"")+(cls(key)?" off":""));
     b.dataset.k=key;b.title=hn(key)||cls(key);
     var hd=el("span","dn",d.getDate());
-    if(cnt[key]){var sm=el("small",null,"☐"+cnt[key]);sm.title="この日が期限(期限なしは開始日)の未完了Todo: "+cnt[key]+"件";hd.appendChild(sm)}
+    if(cnt[key]){var sm=el("small","tdc","☐"+cnt[key]);sm.title="未完了Todo "+cnt[key]+"件(この日が期限、期限なしは開始日)。クリックで中身を表示";sm.onclick=(function(kk){return function(ev){ev.stopPropagation();if(Date.now()-lastDrag<400)return;clearTimeout(tapTimer);lastTap={k:'',t:0};pick(kk);openDay(kk)}})(key);hd.appendChild(sm)}
     b.appendChild(hd);
     var ls=[],hl=hn(key)||cls(key);if(hl)ls.push(['ch',hl]);
     (ev[key]||[]).forEach(function(e){ls.push(['ce',(key===e.date?(e.time?e.time+' ':''):'↳ ')+e.text,e])});
@@ -467,6 +467,20 @@ function dayList(){
     r.appendChild(w);
     l.appendChild(r)
   });
+  /* この日が期限(期限なしは開始日)の未完了Todo = カレンダーの「☐数字」の中身 */
+  var td=S.todos.filter(function(t){return !t.done&&(t.date||t.start)===key});
+  if(td.length){
+    var h=el('div',null,'☐ 未完了のTodo('+td.length+'件)');h.style.cssText='font-weight:700;font-size:13px;margin:12px 0 2px;color:var(--ac)';l.appendChild(h);
+    var hn2=el('div','mu','カレンダーの「☐'+td.length+'」はこの件数です(この日が期限、期限なしは開始日)');hn2.style.cssText='font-size:11px;margin-bottom:4px';l.appendChild(hn2);
+    td.forEach(function(t){
+      var r=el('div','ev');r.style.cssText='cursor:pointer;border-left:4px solid '+(isFocus(t)?'#f59e0b':'var(--ac)')+';padding:4px 2px 4px 6px';r.title='クリックでTodoの詳細を表示';r.onclick=function(){showTd(t)};
+      var w=el('div');w.style.cssText='flex:1;min-width:0';
+      w.appendChild(el('div',null,(isFocus(t)?'★ ':'')+(t.time?t.time+' ':'')+t.text));
+      var sub=t.date?'期限 '+fd(t.date)+(t.date<today?'(期限切れ)':''):'開始 '+fd(t.start)+'(期限なし)';
+      var sm=el('div','mu',sub);sm.style.cssText='font-size:12px;margin-top:2px'+(t.date&&t.date<today?';color:var(--red)':'');w.appendChild(sm);
+      r.appendChild(w);l.appendChild(r)
+    })
+  }
   markMore(l)
 }
 
