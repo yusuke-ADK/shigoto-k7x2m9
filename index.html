@@ -199,6 +199,116 @@ button:focus-visible,.ntab:focus-visible{outline:2px solid var(--ac);outline-off
 }
 /* 右下の＋ボタンが一番下の項目にかぶらないよう余白 */
 @media(max-width:900px){body.hascal{padding-bottom:84px}}
+/* ================= 見た目のアップグレード(機能・データは変更なし) ================= */
+:root{--bg:#f4f6fb;--tx:#1e293b;--mu:#64748b;--bd:#e2e8f0;--ac:#2563eb;--ach:#1d4ed8;--sel:#e0eaff;--hl:#fff7d6;
+  --sh1:0 1px 2px rgba(15,23,42,.05),0 1px 3px rgba(15,23,42,.06);--sh2:0 10px 30px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.08);
+  --hov:rgba(37,99,235,.07);--ring:0 0 0 3px rgba(37,99,235,.22);--r:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mu:#94a3b8;--bd:#334155;--ac:#3b82f6;--ach:#60a5fa;--sel:#1e3a6e;--hl:#3f3511;--hov:rgba(148,163,184,.1);--ring:0 0 0 3px rgba(96,165,250,.3);--sh1:0 1px 2px rgba(0,0,0,.3);--sh2:0 10px 30px rgba(0,0,0,.5)}}
+:root[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--tx:#e2e8f0;--mu:#94a3b8;--bd:#334155;--ac:#3b82f6;--ach:#60a5fa;--sel:#1e3a6e;--hl:#3f3511;--hov:rgba(148,163,184,.1);--ring:0 0 0 3px rgba(96,165,250,.3);--sh1:0 1px 2px rgba(0,0,0,.3);--sh2:0 10px 30px rgba(0,0,0,.5)}
+body{-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;line-height:1.45}
+/* 上部バー:白い帯で固定、アプリ名にマーク */
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd);padding:7px 12px;margin-bottom:10px;gap:8px}
+.top>span:first-child{display:inline-flex;align-items:center;gap:7px;font-size:15px;letter-spacing:.03em;white-space:nowrap}
+.top>span:first-child::before{content:"仕";color:#fff;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:7px;flex:none;background:linear-gradient(135deg,#3b82f6,#6366f1);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.vis{gap:4px;margin-left:6px;background:var(--bg);border:1px solid var(--bd);border-radius:999px;padding:3px}
+.vb{border:0;background:transparent;padding:3px 12px 3px 8px;color:var(--mu);transition:background .15s,color .15s,box-shadow .15s}
+.vb:hover{color:var(--tx)}
+.vb.on{background:var(--card);color:var(--tx);box-shadow:var(--sh1);font-weight:600}
+.vb input{border-radius:4px}
+#fbst,#setb{border-radius:999px;padding:4px 12px;font-weight:600}
+#fbst{border-color:transparent;background:var(--bg)}
+/* パネル(カード) */
+.wrap{padding:0 12px 12px}
+.card{border:1px solid var(--bd);border-radius:14px;padding:12px;box-shadow:var(--sh1)}
+h2{font-size:15px;margin-bottom:10px}
+.card>h2 .mu{font-weight:500}
+/* ボタン:角丸・押した感触・ホバー */
+button{border-radius:var(--r);padding:3px 10px;transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .08s}
+button:hover:not(:disabled){background-color:var(--hov);border-color:color-mix(in srgb,var(--ac) 35%,var(--bd))}
+button:active:not(:disabled){transform:scale(.96)}
+button.p{font-weight:600;box-shadow:0 1px 2px rgba(37,99,235,.3)}
+button.p:hover:not(:disabled){background:var(--ach);border-color:var(--ach);color:var(--acx)}
+.sw:hover{background-color:inherit}.sw{transition:transform .12s}.sw:hover{transform:scale(1.12)}
+/* 入力欄:フォーカスで青いリング */
+input,select,textarea{border-radius:var(--r);padding:4px 8px;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:var(--ring)}
+input[type=checkbox],input[type=radio]{accent-color:var(--ac)}
+input[type=checkbox]:focus,input[type=radio]:focus{box-shadow:none}
+input::placeholder,textarea::placeholder{color:var(--mu);opacity:.75}
+/* Todo */
+.tabs{display:inline-flex;gap:2px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:3px;margin-bottom:8px;align-self:flex-start}
+.tabs button{border:0;background:transparent;color:var(--mu);border-radius:7px;padding:3px 14px}
+.tabs button:hover:not(:disabled){background:transparent;color:var(--tx)}
+.tabs button.on{background:var(--card);color:var(--tx);font-weight:600;box-shadow:var(--sh1)}
+#p-todo>.row:first-of-type{gap:6px}
+#tin{padding:6px 10px}
+.tdet{border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--bg) 70%,var(--card))}
+.t{border-radius:8px;border-bottom:1px solid var(--bd);transition:background .12s}
+.t:hover{background:color-mix(in srgb,var(--hov) 60%,var(--card))}
+.t.fc{background:var(--hl);box-shadow:inset 3px 0 0 #f59e0b}
+.t.fc:hover{background:color-mix(in srgb,var(--hl) 85%,#f59e0b)}
+.t .x{font-size:13.5px}
+.t .st,.t .del{border-radius:8px}
+.t .st:hover{color:#f59e0b}
+.t .gh{opacity:.45;transition:opacity .15s}.t:hover .gh{opacity:1}
+.t .cb input{border-radius:6px}
+.t.done .b{opacity:.7}
+.list{scrollbar-width:thin}
+/* メモ */
+.ntab{border-radius:8px;padding:3px 4px 3px 10px;transition:background .15s,border-color .15s}
+.ntab:hover{background:var(--hov)}
+.ntab.on{font-weight:600}
+.mtb{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:3px}
+.mtb button{border-color:transparent;background:transparent}
+.mtb button:hover:not(:disabled){background:var(--card);border-color:var(--bd)}
+.memo{border-radius:10px;padding:10px 12px;line-height:1.6}
+.memo:focus{box-shadow:var(--ring)}
+#mtitle{font-weight:600;font-size:14px;padding:6px 10px}
+/* カレンダー */
+#cal .day:hover{background:var(--hov)}
+#cal .day.sel{background:var(--sel)}
+#cal .ce{box-shadow:0 1px 1px rgba(0,0,0,.08)}
+#selL{font-size:11.5px}
+.vh::after{transition:background .15s}
+/* 画面(ダイアログ):ふわっと表示・ぼかし背景 */
+.ov{background:rgba(15,23,42,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.ov.on{animation:ovIn .18s ease-out}
+.ov.on>.md{animation:mdIn .2s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes ovIn{from{opacity:0}to{opacity:1}}
+@keyframes mdIn{from{transform:translateY(10px) scale(.98);opacity:.4}to{transform:none;opacity:1}}
+.md{border-radius:16px;padding:14px 16px;box-shadow:var(--sh2);border:1px solid var(--bd)}
+.md>h2:first-child{font-size:16px;top:-14px;padding:6px 0 8px;margin-top:-6px;border-bottom:1px solid var(--bd);margin-bottom:8px}
+.md>h2:first-child button:not(.p){border-color:transparent;border-radius:50%}
+.md>h2:first-child>button:last-child:not(.p),.md>h2:first-child>span>button:last-child:not(.p){color:var(--mu)}
+.md label{font-weight:600;font-size:12px;margin-top:10px}
+.md label.ck{font-weight:400;font-size:13px}
+.sec{font-size:12.5px;margin-top:18px;padding-bottom:4px;letter-spacing:.04em}
+.mf{bottom:-14px;padding:8px 0 4px}
+.mf button.p,#edsv,#evad{padding:6px 22px;font-size:14px}
+#cfm .md{text-align:left}
+#cfm #cfmt{font-size:14px;line-height:1.6}
+#cfmy{background:var(--red);border-color:var(--red);color:#fff}
+#cfmy:hover:not(:disabled){background:var(--red);border-color:var(--red);filter:brightness(.92)}
+#stm .md h2:not(:first-child){font-size:13px;color:var(--ac);border-bottom:1px solid var(--bd);padding-bottom:4px}
+#dym .ev{padding:8px 10px;transition:background .12s}
+#dym .ev:hover{background:var(--hov)}
+.chip{border-radius:999px}
+/* その他 */
+#fab{transition:transform .15s,box-shadow .15s;background:linear-gradient(135deg,#3b82f6,#2563eb)}
+#fab:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(37,99,235,.4)}
+#fab:active{transform:scale(.94)}
+#toast{border-radius:12px}
+::selection{background:color-mix(in srgb,var(--ac) 25%,transparent)}
+@media(max-width:700px){
+  .top{padding:6px 10px;gap:6px}
+  .vis{order:5;flex:1 1 100%;margin:0;flex-wrap:nowrap}
+  .vb{flex:1;justify-content:center;padding:3px 6px;gap:5px}
+  #fbst,#setb{padding:4px 10px;font-size:12px}
+  .wrap{padding:0 8px 8px}
+  .card{padding:10px;border-radius:14px}
+  .md{border-radius:18px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
