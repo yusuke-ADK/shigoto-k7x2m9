@@ -1368,20 +1368,20 @@ $('vh').onpointerdown=function(ev){
 $('bkx').onclick=function(){var b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='仕事ボード_'+today.replace(/-/g,'')+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(a.href)},1000);$('bkm').textContent='書き出しました('+today+')'};
 $('bki').onclick=function(){$('bkf').click()};
 $('bkf').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var rd=new FileReader();rd.onload=function(){var o;try{o=JSON.parse(rd.result)}catch(e){}if(!o||!Array.isArray(o.todos)||!Array.isArray(o.events)){$('bkm').textContent='このファイルは仕事ボードのバックアップではないようです';return}ask('いまのデータをバックアップの内容で置き換えます。よろしいですか?',function(){try{localStorage.setItem(KEY,rd.result)}catch(e){}syncMeta({dirty:true});location.reload()},{ok:'置き換える',undo:false})};rd.readAsText(f)};
-$('evx').onclick=function(){$('evm').classList.remove('on')};
+$('evx').onclick=function(){closeOv($('evm'))};
 $('swk').checked=S.set.wk;$('shl').checked=S.set.hol;
 $('swk').onchange=function(){S.set.wk=this.checked;save();render()};
 $('shl').onchange=function(){S.set.hol=this.checked;save();render()};
 $('sdir').onchange=function(){S.lay.dir=this.value;save();layout()};
 $('setb').onclick=function(){cll();sord();$('sdir').value=S.lay.dir;$('stm').classList.add('on')};
-$('stx').onclick=function(){$('stm').classList.remove('on')};
+$('stx').onclick=function(){closeOv($('stm'))};
 $('cad').onclick=function(){var s=$('cs').value,e=$('ce').value||s;if(!s)return;if(e<s)e=s;var a=pd(s),b=pd(e),nm=$('cn').value.trim();S.cl.push($('cy').checked?{id:id(),name:nm,yearly:true,sm:a.getMonth()+1,sd:a.getDate(),em:b.getMonth()+1,ed:b.getDate()}:{id:id(),name:nm,yearly:false,s:s,e:e});$('cn').value='';$('cs').value='';$('ce').value='';save();cll();render()};
 
 /* ---------- 編集モーダル ---------- */
 var ET=null;
 function editEv(e){openEdit(e)}
 function editTd(t){ET={k:'td',r:t};$('edh').textContent='Todoを編集';$('edt').value=t.text;$('edd').value=t.date||'';$('edmm').value=t.memo||'';$('eds').value=t.start||'';$('edsw').style.display='';$('eddl').textContent='期限';$('edau').checked=!!t.auto;$('edauw').style.display='';$('edfr').value=t.from||'';$('edfw').style.display='';$('edtmw').style.display='none';$('edmw').style.display='';$('edallw').style.display='none';$('edcut').style.display='none';$('ed2ew').style.display=t.eventId?'none':'';$('edm').classList.add('on')}
-$('edx').onclick=function(){$('edm').classList.remove('on');ET=null};
+$('edx').onclick=function(){closeOv($('edm'))};
 $('edsv').onclick=function(){
   var v=$('edt').value.trim();if(!v||!ET)return;var r=ET.r;
   if(ET.k==='ev'){
@@ -1436,17 +1436,34 @@ document.addEventListener('keydown',function(e){if(!$('dym').classList.contains(
 $('fab').onclick=openEv;
 $('dyadd').onclick=function(){if(DY)sel=DY;openEv()};
 $('hdx').onclick=function(){$('hdm').classList.remove('on')};
-/* 外側クリック・Escで閉じる。入力中の内容がある画面(予定追加・編集)は確認してから閉じる */
-function fsig(m){return [].map.call(m.querySelectorAll('input,select,textarea'),function(x){return x.type==='checkbox'||x.type==='radio'?x.checked:x.value}).join('\u0001')+'|'+(m.id==='evm'?IR.join(',')+MD.join(',')+EC:'')}
+/* 閉じ方のルール(予定追加・編集・設定)
+   - 何も変更していなければ、外側クリック・Esc・✕でそのまま閉じる
+   - 入力や変更をした後は、外側クリックでは閉じない(✕・保存でだけ閉じる)
+   - 未保存の変更があるときに✕・Escを押したら「変更を破棄しますか?」と確認する */
+var GUARD={evm:null,edm:null,stm:'#cn,#cs,#ce'}; /* 設定は「会社の休み」の入力欄だけを見る(他の設定はすぐ保存される) */
+function fsig(m){return [].map.call(m.querySelectorAll(GUARD[m.id]||'input,select,textarea'),function(x){return x.type==='checkbox'||x.type==='radio'?x.checked:x.value}).join('\u0001')+'|'+(m.id==='evm'?IR.join(',')+MD.join(',')+EC:'')}
 var SIG={};
+function isDirty(m){return (m.id in GUARD)&&SIG[m.id]!=null&&fsig(m)!==SIG[m.id]}
+function hideOv(m){m.classList.remove('on');if(m.id==='edm')ET=null}
 function closeOv(m){
-  if((m.id==='evm'||m.id==='edm')&&SIG[m.id]!=null&&fsig(m)!==SIG[m.id]){ask('入力した内容は保存されていません。閉じてもよいですか?',function(){m.classList.remove('on');if(m.id==='edm')ET=null},{ok:'閉じる',undo:false});return}
-  m.classList.remove('on');if(m.id==='edm')ET=null
+  if(isDirty(m)){ask('入力した内容は保存されていません。変更を破棄しますか?',function(){hideOv(m)},{ok:'破棄する',undo:false});return}
+  hideOv(m)
 }
-['evm','edm'].forEach(function(i){
-  new MutationObserver(function(){var m=$(i),on=m.classList.contains('on');if(on&&!m._on){$('toast').classList.remove('on');setTimeout(function(){SIG[i]=fsig(m);if(matchMedia('(pointer:fine)').matches){var f=$(i==='evm'?'evin':'edt');if(f&&!f.value)f.focus()}},0)}m._on=on}).observe($(i),{attributes:true,attributeFilter:['class']})
+Object.keys(GUARD).forEach(function(i){
+  new MutationObserver(function(){var m=$(i),on=m.classList.contains('on');if(on&&!m._on){$('toast').classList.remove('on');setTimeout(function(){SIG[i]=fsig(m);if(i!=='stm'&&matchMedia('(pointer:fine)').matches){var f=$(i==='evm'?'evin':'edt');if(f&&!f.value)f.focus()}},0)}m._on=on}).observe($(i),{attributes:true,attributeFilter:['class']})
 });
-['evm','stm','edm','cfm','dtm','hdm','dym','tdm'].forEach(function(i){$(i).onclick=function(e){if(e.target===this){if(this.id==='cfm')$('cfmn').click();else closeOv(this)}}});
+/* 外側クリック。入力欄で文字を選択しながら外まで動かしたときに閉じないよう、押し始めも外側のときだけ反応する */
+['evm','stm','edm','cfm','dtm','hdm','dym','tdm'].forEach(function(i){
+  var m=$(i);
+  m.addEventListener('pointerdown',function(e){m._down=e.target===m});
+  m.onclick=function(e){
+    var down=m._down;m._down=false;
+    if(e.target!==m||down===false)return;
+    if(m.id==='cfm'){$('cfmn').click();return}
+    if(isDirty(m)){toast('入力中です。保存か ✕ で閉じてください');return}
+    hideOv(m)
+  }
+});
 function topOv(){var a=[].slice.call(document.querySelectorAll('.ov.on'));if(!a.length)return null;return a.reduce(function(p,c){return (Number(getComputedStyle(c).zIndex)||0)>=(Number(getComputedStyle(p).zIndex)||0)?c:p})}
 document.addEventListener('keydown',function(e){
   var m=topOv();if(!m)return;
