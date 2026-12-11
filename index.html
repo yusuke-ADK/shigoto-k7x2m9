@@ -309,6 +309,9 @@ input::placeholder,textarea::placeholder{color:var(--mu);opacity:.75}
   .md{border-radius:18px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#toolsl{display:inline-flex;align-items:center;font-size:13px;font-weight:700;text-decoration:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:6px;padding:2px 8px;min-height:26px;box-sizing:border-box}
+@media (pointer:coarse),(max-width:700px){#toolsl{min-height:34px}}
 </style>
 </head>
 <body>
@@ -319,7 +322,7 @@ input::placeholder,textarea::placeholder{color:var(--mu);opacity:.75}
     <label class="vb"><input type="checkbox" data-p="todo">Todo</label>
     <label class="vb"><input type="checkbox" data-p="memo">メモ</label>
   </div>
-  <span style='flex:1'></span><button id="fbst" title="クラウド同期の状態(クリックで設定)" style="display:none"></button><button id="setb" title="全体設定">⚙ 設定</button>
+  <span style='flex:1'></span><button id="fbst" title="クラウド同期の状態(クリックで設定)" style="display:none"></button><a id="toolsl" href="jisaku/" title="自作ミニシステム（PDFツール・名刺プリントなど）">🧰 ツール</a><button id="setb" title="全体設定">⚙ 設定</button>
 </header>
 <button id="fab" title="選択中の日に予定を追加">＋</button>
 <div id="toast" role="status" aria-live="polite"><span id="toastm"></span><button id="toastb" style="display:none">元に戻す</button></div>
