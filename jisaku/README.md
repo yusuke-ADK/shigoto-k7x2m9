@@ -4,6 +4,7 @@
 
 | ツール | ファイル |
 |---|---|
+| 仕事ボード（URLはこれまでどおりリポジトリ直下） | `index.html`（ルート） |
 | PDF結合・分割・削除・並替え | `jisaku/tools/pdf-tool.html` |
 | 名刺 A4 10面 印刷 | `jisaku/tools/meishi-print.html` |
 
