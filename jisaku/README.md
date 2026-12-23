@@ -7,6 +7,7 @@
 | 仕事ボード（URLはこれまでどおりリポジトリ直下） | `index.html`（ルート） |
 | PDF結合・分割・削除・並替え | `jisaku/tools/pdf-tool.html` |
 | 名刺 A4 10面 印刷 | `jisaku/tools/meishi-print.html` |
+| 有給管理（データはブラウザ内に保存。休暇の記録はリポジトリに入れない） | `jisaku/tools/yukyu-kanri.html` |
 
 ## ツールの追加方法
 1. `jisaku/tools/` に単体HTMLファイルを置く
