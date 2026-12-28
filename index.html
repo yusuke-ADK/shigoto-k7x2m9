@@ -626,7 +626,12 @@ function todos(){
     var fdd=function(x){return fd(x)+"("+WDN[pd(x).getDay()]+")"},ds=t.start&&t.date?"期間: "+fdd(t.start)+"〜"+fdd(t.date):t.date?"期限: "+fdd(t.date):"";
     if(ds){var late=!t.done&&t.date&&t.date<today;b.appendChild(el("div","d"+(late?" late":""),ds+(late?"(期限切れ)":"")))}
     if(t.memo){b.appendChild(el("div","m",t.memo));var mo=el("div","more","＜続き＞");mo.style.display="none";b.appendChild(mo)}
-    var del=el("button","del","✕");del.onclick=function(){ask('「'+t.text+'」を削除しますか?',function(){S.todos=S.todos.filter(function(z){return z!==t});save();render()})};
+    var del=el("button","del","✕");del.onclick=function(){
+      var go=function(){S.todos=S.todos.filter(function(z){return z!==t});save();render()};
+      /* 完了済みは確認なしですぐ削除(「元に戻す」は出す) */
+      if(t.done){var snap=JSON.stringify(S);go();toast('削除しました: '+t.text,function(){restore(snap)})}
+      else ask('「'+t.text+'」を削除しますか?',go)
+    };
     var on=isFocus(t),st=el("button","st"+(on?" on":""),on?"★":"☆");st.title=on?(t.today?"★を外す(太字・黄色をやめる)":"期間中の自動★です。押すと自動をやめます"):"★を付ける(太字・黄色で目立たせる)";
     st.onclick=function(){if(on){t.today="";if(autoOn(t))t.auto=false}else t.today="1";save();todos()};
     r.appendChild(gh);r.appendChild(cb);r.appendChild(b);r.appendChild(st);r.appendChild(del);l.appendChild(r)
