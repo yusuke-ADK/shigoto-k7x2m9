@@ -159,7 +159,7 @@ const fyName=y=>y>=2019?'R'+(y-2018):String(y);
 const md=s=>{const [,m,d]=parts(s);return m+'/'+d};
 
 /* ---------- 保存 ---------- */
-const emptyData=()=>({version:1,items:[],grants:{},baseDays:4});
+const emptyData=()=>({version:2,items:[],grants:{},baseDays:4});
 const numOrNull=v=>typeof v==='number'&&isFinite(v)&&v>=0?v:null;
 function clean(o){
   if(!o||typeof o!=='object'||!Array.isArray(o.items))return null;
@@ -171,6 +171,10 @@ function clean(o){
     r.items.push({id:newId(),date:i.date,type:i.type,hours,mark:!!i.mark,memo:String(i.memo||'').slice(0,100)});
   }
   for(const [y,g] of Object.entries(o.grants||{}))if(/^\d{4}$/.test(y)&&g)r.grants[y]={summer:numOrNull(g.summer),annual:numOrNull(g.annual),hourly:numOrNull(g.hourly),carry:numOrNull(g.carry)};
+  /* 版1の年休の付与は「繰越を含む」日数だった。20日を超える分を繰越に分け、二重に足さない */
+  if(!(o.version>=2))for(const g of Object.values(r.grants))if(g.annual>ANNUAL_DAYS){
+    g.carry??=dropFraction((g.annual-ANNUAL_DAYS)*DAY_MIN);g.annual=null;
+  }
   if(Number.isInteger(o.baseDays)&&o.baseDays>=0)r.baseDays=o.baseDays;
   return r;
 }
@@ -209,8 +213,11 @@ function dropFraction(min){if(min<=0)return 0;const rest=min%DAY_MIN;return min-
 function balance(y){
   const carry=data.grants[y]?.carry??autoCarry(y);
   const full=carry+annualGrant(y)*DAY_MIN,start=Math.min(full,CAP_DAYS*DAY_MIN);
-  const days=itemsOf(y,'annual').length,hours=itemsOf(y,'hourly').reduce((n,i)=>n+i.hours,0);
-  return {carry,start,capped:full>start,days,hours,left:Math.floor(start-days*DAY_MIN-hours*60)};
+  const t=today(),use=a=>({days:a.filter(i=>i.type==='annual').length,hours:a.reduce((n,i)=>n+(i.hours||0),0)});
+  const all=[...itemsOf(y,'annual'),...itemsOf(y,'hourly')];
+  const used=use(all.filter(i=>i.date<=t)),plan=use(all.filter(i=>i.date>t));
+  const now=Math.floor(start-used.days*DAY_MIN-used.hours*60);
+  return {carry,start,capped:full>start,used,plan,now,left:now-plan.days*DAY_MIN-plan.hours*60};
 }
 function daysPlus(min,maxDays){const d=Math.min(maxDays,Math.floor(min/DAY_MIN));return d+'日+'+hm(min-d*DAY_MIN)}
 
@@ -219,12 +226,14 @@ function el(tag,props,...kids){const e=Object.assign(document.createElement(tag)
 function render(){
   $('yearName').textContent=fyName(year)+'年度（'+year+'年4月〜）';
   const g=data.grants[year]||{},t=today();
-  const b=balance(year),planned=[...itemsOf(year,'annual'),...itemsOf(year,'hourly')].some(i=>i.date>t);
-  const manual=g.carry!=null,wide=m=>daysPlus(m,Infinity).replace('+','＋');
+  const b=balance(year),planned=b.plan.days||b.plan.hours;
+  const manual=g.carry!=null,wide=m=>daysPlus(Math.abs(m),Infinity).replace('+','＋')+(m<0?' 超過':'');
+  const uses=u=>'年休 '+u.days+'日、時間休 '+u.hours+'時間';
   $('balance').replaceChildren(...[el('h2',{textContent:'有給の残り（年休＋時間休）'}),
-    el('div',{className:'total'+(b.left<0?' minus':'')},wide(Math.abs(b.left))+(b.left<0?' 超過':''),planned?el('small',{textContent:'（予定も引いた残り）'}):null),
+    el('div',{className:'total'+(b.now<0?' minus':'')},wide(b.now),planned?el('small',{textContent:'（今日時点）'}):null),
+    planned?el('div',{className:'alt'+(b.left<0?' minus':''),textContent:'予定も引くと '+wide(b.left)}):null,
     el('div',{className:'note',textContent:'年度はじめ '+wide(b.start)+'（繰越 '+wide(b.carry)+'、付与 '+annualGrant(year)+'日'+(b.capped?'、上限'+CAP_DAYS+'日まで':'')+'）'}),
-    el('div',{className:'note',textContent:'使った分 年休 '+b.days+'日、時間休 '+b.hours+'時間（1日＝7時間45分）'}),
+    el('div',{className:'note',textContent:'使った分 '+uses(b.used)+(planned?' ／ 予定 '+uses(b.plan):'')+'（1日＝7時間45分）'}),
     manual?null:year<=firstYear()?el('div',{className:'left',textContent:'前年度からの繰越が未入力です。「付与・設定」で入れると残りに加わります。'})
       :year>fyOf(t)?el('div',{className:'note',textContent:'繰越は、前年度のいまの残りから計算した見込みです。'}):null].filter(Boolean));
   $('summary').replaceChildren(...Object.keys(TYPES).map(type=>{
