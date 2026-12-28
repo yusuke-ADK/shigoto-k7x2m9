@@ -86,6 +86,7 @@
   </header>
   <p id="storeErr" class="err" role="alert"></p>
 
+  <section class="box" id="balance" aria-label="有給の残り"></section>
   <section class="cols" id="summary" aria-label="合計"></section>
 
   <section class="box noprint">
@@ -117,11 +118,10 @@
 
 <dialog id="setDlg" aria-labelledby="setT">
   <h2 id="setT"></h2>
-  <p class="note">付与は空欄のままでも使えます。登録したものだけ「残り」が表示されます。</p>
+  <p class="note">年休は毎年4月1日に20日付与として計算します。違う年度だけ日数を変えてください。時間休も同じ日数から引かれます。夏季休暇は、日数を入れると残りが表示されます。</p>
   <div class="grant">
     <span>夏季休暇</span><span><input id="gSummer" type="number" min="0" step="1"> 日</span>
     <span>年休（繰越を含む）</span><span><input id="gAnnual" type="number" min="0" step="0.5"> 日</span>
-    <span>時間休</span><span><input id="gHourly" type="number" min="0" step="1"> 時間</span>
     <span>時間休の「○日＋残り」表示</span><span><input id="sBase" type="number" min="0" step="1"> 日（全年度共通）</span>
   </div>
   <div class="err" id="setErr" role="alert"></div>
@@ -140,6 +140,7 @@
 const KEY='jisaku-yukyu-kanri-v1';
 const DAY_MIN=465;           // 1日 = 7時間45分
 const MAX_HOURS=8;
+const ANNUAL_DAYS=20;       // 毎年4月1日の付与。年度ごとの設定があればそちらを使う
 const TYPES={summer:'夏季休暇',annual:'年休',hourly:'時間休'};
 const DOW='日月火水木金土';
 const $=id=>document.getElementById(id);
@@ -194,6 +195,12 @@ const copy=()=>JSON.parse(JSON.stringify(data));
 /* ---------- 集計 ---------- */
 const itemsOf=(y,type)=>data.items.filter(i=>i.type===type&&fyOf(i.date)===y).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 function hm(min){const s=min<0?'-':'';min=Math.abs(min);const h=Math.floor(min/60),m=min%60;return s+h+'時間'+(m?m+'分':'')}
+/* 年休と時間休は同じ枠から引く */
+const annualGrant=y=>data.grants[y]?.annual??ANNUAL_DAYS;
+function balance(y){
+  const hours=itemsOf(y,'hourly').reduce((n,i)=>n+i.hours,0);
+  return Math.floor(annualGrant(y)*DAY_MIN)-itemsOf(y,'annual').length*DAY_MIN-hours*60;
+}
 function daysPlus(min,maxDays){const d=Math.min(maxDays,Math.floor(min/DAY_MIN));return d+'日+'+hm(min-d*DAY_MIN)}
 
 /* ---------- 画面 ---------- */
@@ -201,6 +208,11 @@ function el(tag,props,...kids){const e=Object.assign(document.createElement(tag)
 function render(){
   $('yearName').textContent=fyName(year)+'年度（'+year+'年4月〜）';
   const g=data.grants[year]||{},t=today();
+  const left=balance(year),planned=[...itemsOf(year,'annual'),...itemsOf(year,'hourly')].some(i=>i.date>t);
+  const hoursUsed=itemsOf(year,'hourly').reduce((n,i)=>n+i.hours,0);
+  $('balance').replaceChildren(el('h2',{textContent:'有給の残り（年休＋時間休）'}),
+    el('div',{className:'total'+(left<0?' minus':'')},daysPlus(Math.abs(left),Infinity).replace('+','＋')+(left<0?' 超過':''),planned?el('small',{textContent:'（予定も引いた残り）'}):null),
+    el('div',{className:'note',textContent:'付与 '+annualGrant(year)+'日 − 年休 '+itemsOf(year,'annual').length+'日 − 時間休 '+hoursUsed+'時間（1日＝7時間45分）'}));
   $('summary').replaceChildren(...Object.keys(TYPES).map(type=>{
     const list=itemsOf(year,type),hourly=type==='hourly';
     const sum=a=>hourly?a.reduce((n,i)=>n+i.hours,0):a.length;
@@ -212,7 +224,7 @@ function render(){
         el('div',{className:'alt',textContent:daysPlus(used*60,data.baseDays)}),
         el('div',{className:'note',textContent:'1日＝7時間45分'}));
     }
-    if(g[type]!=null){const left=g[type]-used;box.append(el('div',{className:'left'+(left<0?' minus':''),textContent:'残り '+left+unit+'（付与 '+g[type]+unit+'）'}))}
+    if(type==='summer'&&g[type]!=null){const left=g[type]-used;box.append(el('div',{className:'left'+(left<0?' minus':''),textContent:'残り '+left+unit+'（付与 '+g[type]+unit+'）'}))}
     return box;
   }));
   $('lists').replaceChildren(...Object.keys(TYPES).map(type=>{
@@ -342,17 +354,17 @@ $('copyMemo').onclick=async()=>{
 };
 
 /* ---------- 付与・設定・バックアップ ---------- */
-const GRANT={gSummer:'summer',gAnnual:'annual',gHourly:'hourly'};
+const GRANT={gSummer:'summer',gAnnual:'annual'};
 $('openSet').onclick=()=>{
   const g=data.grants[year]||{};
   $('setT').textContent=fyName(year)+'年度の付与・設定';
   for(const k in GRANT)$(k).value=g[GRANT[k]]??'';
-  $('sBase').value=data.baseDays;$('setErr').textContent=$('bkErr').textContent='';$('setDlg').showModal();
+  $('gAnnual').value=annualGrant(year);$('sBase').value=data.baseDays;$('setErr').textContent=$('bkErr').textContent='';$('setDlg').showModal();
 };
 $('setClose').onclick=()=>$('setDlg').close();
 $('setSave').onclick=()=>{
   if([...Object.keys(GRANT),'sBase'].some(k=>!$(k).checkValidity())||$('sBase').value===''){$('setErr').textContent='0以上の数字で入れてください（年休だけ0.5日単位で入れられます）。';return}
-  const d=copy(),g={};for(const k in GRANT)g[GRANT[k]]=$(k).value===''?null:Number($(k).value);
+  const d=copy(),g={...d.grants[year]};for(const k in GRANT)g[GRANT[k]]=$(k).value===''?null:Number($(k).value);
   d.grants[year]=g;d.baseDays=Number($('sBase').value);
   if(commit(d)){$('setDlg').close();toast('設定を保存しました')}
 };
