@@ -118,10 +118,11 @@
 
 <dialog id="setDlg" aria-labelledby="setT">
   <h2 id="setT"></h2>
-  <p class="note">年休は毎年4月1日に20日付与として計算します。違う年度だけ日数を変えてください。時間休も同じ日数から引かれます。夏季休暇は、日数を入れると残りが表示されます。</p>
+  <p class="note">有給は毎年4月1日に20日付与として計算します。違う年度だけ日数を変えてください。繰越は1時間未満を切り捨て、付与と合わせて40日までです。夏季休暇は、日数を入れると残りが表示されます。</p>
   <div class="grant">
     <span>夏季休暇</span><span><input id="gSummer" type="number" min="0" step="1"> 日</span>
-    <span>年休（繰越を含む）</span><span><input id="gAnnual" type="number" min="0" step="0.5"> 日</span>
+    <span>有給の付与（4月1日）</span><span><input id="gAnnual" type="number" min="0" max="40" step="0.5"> 日</span>
+    <span>前年度からの繰越</span><span><input id="cDays" type="number" min="0" max="40" step="1" aria-label="繰越の日数"> 日 ＋ <input id="cHours" type="number" min="0" max="7" step="1" aria-label="繰越の時間"> 時間<br><span class="note" id="cNote"></span></span>
     <span>時間休の「○日＋残り」表示</span><span><input id="sBase" type="number" min="0" step="1"> 日（全年度共通）</span>
   </div>
   <div class="err" id="setErr" role="alert"></div>
@@ -141,6 +142,7 @@ const KEY='jisaku-yukyu-kanri-v1';
 const DAY_MIN=465;           // 1日 = 7時間45分
 const MAX_HOURS=8;
 const ANNUAL_DAYS=20;       // 毎年4月1日の付与。年度ごとの設定があればそちらを使う
+const CAP_DAYS=40;          // 繰越と付与を合わせた上限
 const TYPES={summer:'夏季休暇',annual:'年休',hourly:'時間休'};
 const DOW='日月火水木金土';
 const $=id=>document.getElementById(id);
@@ -168,7 +170,7 @@ function clean(o){
     if(i.type==='hourly'&&!(Number.isInteger(hours)&&hours>=1&&hours<=MAX_HOURS))return null;
     r.items.push({id:newId(),date:i.date,type:i.type,hours,mark:!!i.mark,memo:String(i.memo||'').slice(0,100)});
   }
-  for(const [y,g] of Object.entries(o.grants||{}))if(/^\d{4}$/.test(y)&&g)r.grants[y]={summer:numOrNull(g.summer),annual:numOrNull(g.annual),hourly:numOrNull(g.hourly)};
+  for(const [y,g] of Object.entries(o.grants||{}))if(/^\d{4}$/.test(y)&&g)r.grants[y]={summer:numOrNull(g.summer),annual:numOrNull(g.annual),hourly:numOrNull(g.hourly),carry:numOrNull(g.carry)};
   if(Number.isInteger(o.baseDays)&&o.baseDays>=0)r.baseDays=o.baseDays;
   return r;
 }
@@ -195,11 +197,20 @@ const copy=()=>JSON.parse(JSON.stringify(data));
 /* ---------- 集計 ---------- */
 const itemsOf=(y,type)=>data.items.filter(i=>i.type===type&&fyOf(i.date)===y).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 function hm(min){const s=min<0?'-':'';min=Math.abs(min);const h=Math.floor(min/60),m=min%60;return s+h+'時間'+(m?m+'分':'')}
-/* 年休と時間休は同じ枠から引く */
+/* 年休と時間休は同じ枠から引く。残りは1時間未満を切り捨てて翌年度へ繰り越す */
 const annualGrant=y=>data.grants[y]?.annual??ANNUAL_DAYS;
+function firstYear(){
+  const ys=data.items.filter(i=>i.type!=='summer').map(i=>fyOf(i.date));
+  for(const [y,g] of Object.entries(data.grants))if(g.annual!=null||g.carry!=null)ys.push(Number(y));
+  return Math.min(...ys);
+}
+const autoCarry=y=>y>firstYear()?dropFraction(balance(y-1).left):0;
+function dropFraction(min){if(min<=0)return 0;const rest=min%DAY_MIN;return min-rest+Math.floor(rest/60)*60}
 function balance(y){
-  const hours=itemsOf(y,'hourly').reduce((n,i)=>n+i.hours,0);
-  return Math.floor(annualGrant(y)*DAY_MIN)-itemsOf(y,'annual').length*DAY_MIN-hours*60;
+  const carry=data.grants[y]?.carry??autoCarry(y);
+  const full=carry+annualGrant(y)*DAY_MIN,start=Math.min(full,CAP_DAYS*DAY_MIN);
+  const days=itemsOf(y,'annual').length,hours=itemsOf(y,'hourly').reduce((n,i)=>n+i.hours,0);
+  return {carry,start,capped:full>start,days,hours,left:Math.floor(start-days*DAY_MIN-hours*60)};
 }
 function daysPlus(min,maxDays){const d=Math.min(maxDays,Math.floor(min/DAY_MIN));return d+'日+'+hm(min-d*DAY_MIN)}
 
@@ -208,11 +219,14 @@ function el(tag,props,...kids){const e=Object.assign(document.createElement(tag)
 function render(){
   $('yearName').textContent=fyName(year)+'年度（'+year+'年4月〜）';
   const g=data.grants[year]||{},t=today();
-  const left=balance(year),planned=[...itemsOf(year,'annual'),...itemsOf(year,'hourly')].some(i=>i.date>t);
-  const hoursUsed=itemsOf(year,'hourly').reduce((n,i)=>n+i.hours,0);
-  $('balance').replaceChildren(el('h2',{textContent:'有給の残り（年休＋時間休）'}),
-    el('div',{className:'total'+(left<0?' minus':'')},daysPlus(Math.abs(left),Infinity).replace('+','＋')+(left<0?' 超過':''),planned?el('small',{textContent:'（予定も引いた残り）'}):null),
-    el('div',{className:'note',textContent:'付与 '+annualGrant(year)+'日 − 年休 '+itemsOf(year,'annual').length+'日 − 時間休 '+hoursUsed+'時間（1日＝7時間45分）'}));
+  const b=balance(year),planned=[...itemsOf(year,'annual'),...itemsOf(year,'hourly')].some(i=>i.date>t);
+  const manual=g.carry!=null,wide=m=>daysPlus(m,Infinity).replace('+','＋');
+  $('balance').replaceChildren(...[el('h2',{textContent:'有給の残り（年休＋時間休）'}),
+    el('div',{className:'total'+(b.left<0?' minus':'')},wide(Math.abs(b.left))+(b.left<0?' 超過':''),planned?el('small',{textContent:'（予定も引いた残り）'}):null),
+    el('div',{className:'note',textContent:'年度はじめ '+wide(b.start)+'（繰越 '+wide(b.carry)+'、付与 '+annualGrant(year)+'日'+(b.capped?'、上限'+CAP_DAYS+'日まで':'')+'）'}),
+    el('div',{className:'note',textContent:'使った分 年休 '+b.days+'日、時間休 '+b.hours+'時間（1日＝7時間45分）'}),
+    manual?null:year<=firstYear()?el('div',{className:'left',textContent:'前年度からの繰越が未入力です。「付与・設定」で入れると残りに加わります。'})
+      :year>fyOf(t)?el('div',{className:'note',textContent:'繰越は、前年度のいまの残りから計算した見込みです。'}):null].filter(Boolean));
   $('summary').replaceChildren(...Object.keys(TYPES).map(type=>{
     const list=itemsOf(year,type),hourly=type==='hourly';
     const sum=a=>hourly?a.reduce((n,i)=>n+i.hours,0):a.length;
@@ -359,12 +373,17 @@ $('openSet').onclick=()=>{
   const g=data.grants[year]||{};
   $('setT').textContent=fyName(year)+'年度の付与・設定';
   for(const k in GRANT)$(k).value=g[GRANT[k]]??'';
-  $('gAnnual').value=annualGrant(year);$('sBase').value=data.baseDays;$('setErr').textContent=$('bkErr').textContent='';$('setDlg').showModal();
+  $('gAnnual').value=annualGrant(year);$('sBase').value=data.baseDays;
+  $('cDays').value=g.carry==null?'':Math.floor(g.carry/DAY_MIN);$('cHours').value=g.carry==null?'':g.carry%DAY_MIN/60;
+  $('cNote').textContent=year>firstYear()?'空欄なら前年度の残りから自動で計算します（'+daysPlus(autoCarry(year),Infinity).replace('+','＋')+'）':'前年度の記録がないので、分かる場合は入れてください';
+  $('setErr').textContent=$('bkErr').textContent='';$('setDlg').showModal();
 };
 $('setClose').onclick=()=>$('setDlg').close();
 $('setSave').onclick=()=>{
-  if([...Object.keys(GRANT),'sBase'].some(k=>!$(k).checkValidity())||$('sBase').value===''){$('setErr').textContent='0以上の数字で入れてください（年休だけ0.5日単位で入れられます）。';return}
+  if([...Object.keys(GRANT),'cDays','cHours','sBase'].some(k=>!$(k).checkValidity())||$('sBase').value===''){$('setErr').textContent='数字を確認してください。付与と繰越の日数は40日まで、繰越の時間は0〜7時間です。';return}
   const d=copy(),g={...d.grants[year]};for(const k in GRANT)g[GRANT[k]]=$(k).value===''?null:Number($(k).value);
+  if(g.annual===ANNUAL_DAYS)g.annual=null;  // 標準の日数は設定なしとして扱う
+  g.carry=$('cDays').value===''&&$('cHours').value===''?null:Number($('cDays').value)*DAY_MIN+Number($('cHours').value)*60;
   d.grants[year]=g;d.baseDays=Number($('sBase').value);
   if(commit(d)){$('setDlg').close();toast('設定を保存しました')}
 };
